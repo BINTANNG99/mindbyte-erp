@@ -194,7 +194,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .radio input { width: auto; min-height: 0; margin-top: 3px }
 .toolbar { display: flex; gap: var(--s2); flex-wrap: wrap; padding: var(--s3) var(--pad); border-bottom: 1px solid var(--line) }
 .toolbar input { flex: 1 1 240px } .toolbar select, .toolbar .cs-btn { flex: 0 1 190px }
-@media (max-width: 640px) { .toolbar select { flex: 1 1 calc(50% - 4px) } }
+@media (max-width: 640px) { .toolbar input { flex-basis: 100% } .toolbar select, .toolbar .cs-btn { flex: 1 1 calc(50% - 4px); min-width: 0 } }
 .lines { display: flex; flex-direction: column }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) 72px 150px 40px; gap: var(--s2); align-items: end; padding: var(--s3) 0; border-bottom: 1px solid var(--line) }
 .line:first-child { padding-top: 0 } .line:last-child { border-bottom: 0; padding-bottom: 0 }
@@ -460,7 +460,7 @@ html { -webkit-tap-highlight-color: transparent }
 .attn .a-red a { border-left-color: var(--red-fg) } .attn .a-amb a { border-left-color: var(--amb-fg) } .attn .a-grn a { border-left-color: var(--grn-fg) }
 
 /* pipeline board */
-.pipe { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: var(--gap); overflow-x: auto; padding-bottom: var(--s2); scroll-snap-type: x mandatory }
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); align-items: start; gap: var(--gap); overflow-x: auto; padding-bottom: var(--s2); scroll-snap-type: x mandatory }
 .pcol { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--rad); display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start }
 .pcol header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--pad); border-bottom: 1px solid var(--line); background: var(--surface); border-radius: var(--rad) var(--rad) 0 0 }
 .pcol header b { display: block; font-size: var(--t-small) } .pcol header span { font-size: var(--t-label); color: var(--muted) }
@@ -477,7 +477,8 @@ html { -webkit-tap-highlight-color: transparent }
 .pc-f { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); font-size: var(--t-label); color: var(--muted); margin-top: var(--s1) }
 .pc-go { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line-2); border-radius: var(--rad); background: var(--surface); color: var(--fg); cursor: pointer; flex-shrink: 0 }
 .pc-go:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink) }
-@media (max-width: 640px) { .pipe { grid-template-columns: repeat(4, 82%); margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut) var(--s2); scroll-padding: 0 var(--gut) } }
+/* phones: the four stages stack top to bottom, so nothing hides off-screen to the right */
+@media (max-width: 640px) { .pipe { grid-template-columns: 1fr; overflow: visible; scroll-snap-type: none } }
 
 /* ledgers */
 .dt .ref { font: 500 11.5px var(--f-mono); color: var(--muted); white-space: nowrap }
