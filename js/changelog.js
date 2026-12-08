@@ -2,6 +2,15 @@
    the "Update Now" bar on every device lists the entries it does not have yet.
    Keep this file as one JSON array after "=", because the update bar reads it as JSON. */
 window.MB_CHANGELOG = [
+ {"id": "2026-12-08-1", "items": [
+  "Kirim ke client 2 langkah di halaman order: 1. Kirim Pesan (langsung ke nomor WhatsApp client), 2. Kirim File PDF (lewat menu share HP)",
+  "DP di bawah 50%: bisa dicatat sebagai DP sebagian (order tetap Menunggu DP) atau Tetap Kerjakan",
+  "Pelunasan bisa dicicil; kekurangan kecil (mis. admin bank) bisa diikhlaskan dengan tombol Lunas, Ikhlaskan Sisa",
+  "Client bayar lebih: kelebihan dicatat di order dan Beranda sampai ditandai Sudah Diselesaikan",
+  "Tombol baru Lunas & Langsung Selesai untuk order kilat",
+  "Beranda mengingatkan order yang belum lunas lebih dari 7 hari setelah preview",
+  "Tampilan HP lebih padat, teks layar berbahasa Indonesia, daftar harga bawaan HQ, PRAXIS, TECHNO (12 Nov 2026)"
+ ]},
  {"id": "2026-11-06-7", "items": [
   "Order yang sudah lunas (DP + pelunasan atau bayar penuh) kini bisa dipilih tahap kerjanya: In Progress, Revision, atau Completed",
   "Order lunas yang masih dikerjakan tampil di In Progress (dashboard dan pipeline), bukan Ready to close",

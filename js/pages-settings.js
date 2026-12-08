@@ -211,6 +211,17 @@ function watchUpdates(reg) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   setInterval(check, 10 * 60e3);
 }
+/* after a new version is live on this device, say once what changed: the changelog entries this device has not seen yet
+   (a device opening the app for the first time sees only the newest entry) */
+function whatsNew() {
+  const L = window.MB_CHANGELOG || [], top = L[0]?.id; if (!top) return;
+  const seen = localStorage.getItem("mb_seen_ver"); if (seen === top) return;
+  const i = L.findIndex(e => e.id === seen), items = (i > 0 ? L.slice(0, i) : L.slice(0, 1)).flatMap(e => e.items).slice(0, 10);
+  localStorage.setItem("mb_seen_ver", top);
+  openSheet("Update Terbaru Sudah Live", `<p class="hint">Versi ${esc(top)} sudah aktif di perangkat ini. Yang baru:</p><ul class="upd-list">${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    <div class="row btns"><button class="btn primary" data-close type="button">Mengerti</button></div>`, () => {});
+}
+(function waitApp() { setTimeout(() => { if ($("#gate") || $("#sheet:not([hidden])")) return waitApp(); try { whatsNew(); } catch (e) { console.warn("whatsNew", e); } }, 1500); })();
 function updateBar(w) {
   if ($("#updBar")) return;
   document.body.insertAdjacentHTML("beforeend", `<div class="upd-bar" id="updBar" role="status"><span><b>A new version is available.</b> Update to get the latest changes.<ul class="upd-list" hidden></ul></span><button class="btn primary sm" type="button">Update Now</button><button class="ib" type="button" aria-label="Later" title="Later">${ic("x")}</button></div>`);
