@@ -341,11 +341,14 @@ PAGES.order = {
     else if (o.status === "lunas" && o.work === "revision") note = "The customer is in revision. The order stays open until you choose Completed.";
     else if (o.status === "lunas" && at(o, "lunas")) { const r = revState(o); note = Date.now() < r.end ? `Revision period runs until ${fmtDateTime(r.end)} (${r.used}/${r.max} used).` : `The revision period ended on ${fmtDateTime(r.end)}. The order can be closed.`; }
     if (batal) { const cc = o.cancel || {}, got = o.fullPay ? c.total : c.dp; note = [cc.reason ? `Reason: ${esc(cc.reason)}.` : "", cc.rule === "refund" ? `The payment of ${rp(got)} was refunded.` : cc.rule === "hangus" ? `The payment of ${rp(got)} was forfeited under the terms.` : "No payment had been received."].filter(Boolean).join(" "); }
+    if (o.status === "menunggu_dp" && partSum(o, "dp")) { const g = partSum(o, "dp"); note = `Sudah masuk ${rp(g)} (${num(c.total ? g / c.total * 100 : 0, 0)}%). Pengerjaan dimulai setelah DP mencapai ${dpMin()}% (${rp(Math.round(c.total * dpMin() / 100))}). Kurang ${rp(Math.max(0, Math.round(c.total * dpMin() / 100) - g))}.`; }
+    if (o.status === "minta_lunas" && partSum(o, "pl")) note = `Pelunasan dicicil: sudah masuk ${rp(partSum(o, "pl"))}, sisa ${rp(Math.max(0, c.rest - partSum(o, "pl")))}.`;
+    if (o.status === "minta_lunas" && at(o, "minta_lunas") && Date.now() - at(o, "minta_lunas") > 7 * 864e5) note += ` <b>Sudah lebih dari 7 hari sejak tagihan pelunasan.</b> Sesuai ketentuan, order bisa dibatalkan dan DP hangus.`;
     if (isLate(o)) note = `Overdue: the due date was ${dueText(o)}.`;
     const fullPick = canPickStage(o);
     const nextBtn = fullPick ? `<p class="hint"><b>Paid in full.</b> Set the stage of the work:</p><div class="seg">${FULL_STAGES.map(([s, l]) => `<button type="button" data-o="setst" data-k="${s}" aria-pressed="${workOf(o) === s}">${l}</button>`).join("")}</div>`
       : actOf(o) ? `<button class="btn primary" data-o="next" type="button">${actOf(o)}</button>` : "";
-    const fullBtn = o.status === "menunggu_dp" ? `<button class="btn" data-o="full" type="button">Confirm Full Payment Received</button>` : "";
+    const fullBtn = o.status === "menunggu_dp" ? `<button class="btn" data-o="full" type="button">Confirm Full Payment Received</button><button class="btn" data-o="instant" type="button">Lunas &amp; Langsung Selesai</button>` : "";
     const status = panel("Status", `<ol class="steps">${steps}</ol>${note ? `<div class="note${isLate(o) ? " warn" : ""}">${note}</div>` : ""}${nextBtn || fullBtn ? `<div class="stack-s">${nextBtn}${fullBtn}</div>` : ""}`,
       { right: `<button class="ib" data-o="undo" type="button" title="Undo last change" aria-label="Undo" ${h && h.u.length ? "" : "disabled"}>${ic("undo")}</button><button class="ib" data-o="redo" type="button" title="Redo" aria-label="Redo" ${h && h.r.length ? "" : "disabled"}>${ic("redo")}</button><button class="ib" data-o="timeline" type="button" title="Edit timeline" aria-label="Edit timeline">${ic("edit")}</button>` });
     const summary = panel("Summary", `<dl class="kv">
@@ -359,6 +362,9 @@ PAGES.order = {
       ${extrasOf(o).length ? `<dt>Revisions &amp; Add-ons (${extrasOf(o).length})</dt><dd>${rp(extraTotal(o))}</dd><dt>Grand Total</dt><dd><b>${rp(grandTotal(o))}</b></dd>` : ""}
       ${o.fullPay ? `<dt>Payment Terms</dt><dd>Paid in full</dd>` : c.dp ? `<dt>Down Payment (${c.pct}%)</dt><dd>${rp(c.dp)}</dd>` : `<dt>Payment Terms</dt><dd>Payable on completion</dd>`}
       <dt>${batal ? "Net Received" : "Amount Paid"}</dt><dd>${rp(paidOf(o))}</dd><dt>Balance Due</dt><dd class="${owed ? "due" : ""}">${rp(owed)}</dd>
+      ${partsOf(o).length ? `<dt>Transfer sebagian</dt><dd>${partsOf(o).length}x · ${rp(partSum(o))}</dd>` : ""}
+      ${o.overpaid ? `<dt>Lebih bayar (kembalikan / jadi saldo)</dt><dd class="due">${rp(o.overpaid)} <button class="btn sm" data-o="clearover" type="button">Sudah Diselesaikan</button></dd>` : ""}
+      ${o.writeOff ? `<dt>Kekurangan diikhlaskan</dt><dd>${rp(o.writeOff)}</dd>` : ""}
       ${extraOwed(o) ? `<dt>Of which unpaid add-ons</dt><dd class="due">${rp(extraOwed(o))}</dd>` : ""}
       ${cost ? `<div class="sep"></div><dt>Costs (internal)</dt><dd>${rp(cost)}</dd><dt>Gross Margin</dt><dd>${rp(grandTotal(o) - cost)} · ${grandTotal(o) ? num((grandTotal(o) - cost) / grandTotal(o) * 100, 0) : 0}%</dd>` : ""}
       </dl>`, { right: `<a class="ib" href="#/edit/${esc(o.id)}" title="Edit order" aria-label="Edit order">${ic("edit")}</a>` });
@@ -420,6 +426,8 @@ async function stepHist(id, dir) {
 function withStatus(o, s, extra = {}) {
   const n = { ...o, ...extra, status: s, hist: { ...o.hist } };
   if (s !== "lunas") { delete n.work; delete n.revFrom; }
+  if (idx(s) < idx("lunas")) delete n.writeOff;
+  if (idx(s) < idx("dikerjakan")) { delete n.overpaid; delete n.overAt; }
   if (idx(s) > idx(o.status)) n.hist[s] = Date.now();
   else { FLOW.slice(idx(s) + 1).forEach(x => delete n.hist[x]); if (s === "menunggu_dp") { delete n.fullPay; delete n.dpPaid; } }
   return n;
@@ -431,6 +439,12 @@ async function orderAction(a, b, id) {
   if (a === "undo") return stepHist(id, -1);
   if (a === "redo") return stepHist(id, 1);
   if (a === "next" && o.status === "menunggu_dp" && calc(o).asked > 0) return dpSheet(o);
+  if (a === "next" && o.status === "minta_lunas" && calc(o).rest > 0) return plSheet(o);
+  /* paid in full and the work is already done (quick jobs): straight to the revision period, files sent */
+  if (a === "clearover") { if (!await confirmSheet("Lebih bayar selesai", `Kelebihan ${rp(o.overpaid)} sudah dikembalikan ke client atau dipakai untuk order lain? Catatan lebih bayar dihapus dari order ini.`, "Ya, Selesai")) return;
+    const n = { ...o }; delete n.overpaid; delete n.overAt; return commit(o, n, "Lebih bayar diselesaikan", `Lebih bayar ${rp(o.overpaid)} diselesaikan (dikembalikan / jadi saldo)`); }
+  if (a === "instant") { if (!await confirmSheet("Lunas & langsung selesai", `Order ${qfmt(o.queue)} sudah dibayar penuh ${rp(calc(o).total)} dan file sudah dikirim ke client? Order langsung masuk masa revisi.`, "Ya, Lunas & Selesai")) return;
+    const n = withStatus(o, "lunas", { fullPay: true }); n.hist.dikerjakan = n.hist.dikerjakan || Date.now(); ODOC.kind = "kw"; return commit(o, n, "Lunas & file terkirim", `Dibayar penuh ${rp(calc(o).total)}, pekerjaan langsung selesai`); }
   /* paid in full upfront: the order stays In Progress until the files are really delivered; delivering starts the revision period */
   if (a === "setst") { if (!canPickStage(o) || k === workOf(o) || !FULL_STAGES.some(([s]) => s === k)) return; let n;
     if (o.fullPay && k === "dikerjakan") n = withStatus(o, k);   /* paid upfront: back to In Progress, no payment changes */
@@ -482,25 +496,55 @@ async function orderAction(a, b, id) {
   if (a === "paywk") { if (await confirmSheet("Pay worker", `Record a payment of ${rp(o.assign.fee)} to ${esc(workerById(o.assign.workerId)?.name)} today? It is added to Expenses as Worker Pay.`, "Record Payment")) { await payWorker(o); refresh(); toast("Worker payment recorded"); } return; }
   if (a === "exp") return editExp(S.expenses.find(x => x.id === b.dataset.id));
 }
-/* confirming the down payment asks what actually came in: customers sometimes pay more (or less) than asked.
-   A different amount is kept as dpPaid, so the confirmation, receipt, final invoice and reports use the real figure;
-   the full amount (or more) counts as paid in full. */
+/* confirming a payment asks what actually came in: customers pay the DP, more, less, in several transfers, or the whole amount.
+   Down payment: below the minimum (dpMin, 50% by the terms) the amount can be kept as a partial payment while the order waits,
+   or the work can start anyway. The whole amount or more marks the order paid in full; anything above the total is kept as overpaid. */
 function dpSheet(o) {
-  const c = calc(o);
-  openSheet(`Confirm Down Payment · Order ${qfmt(o.queue)}`, `<div class="fg">${field("Amount Received (Rp)", `<input id="dpAmt" class="money" inputmode="numeric" maxlength="17" value="${money(c.asked)}">`, "full")}</div>
+  const c = calc(o), got = partSum(o, "dp"), min = Math.round(c.total * dpMin() / 100);
+  openSheet(`Konfirmasi DP · Order ${qfmt(o.queue)}`, `<div class="fg">${field("Nominal Masuk (Rp)", `<input id="dpAmt" class="money" inputmode="numeric" maxlength="17" value="${money(Math.max(0, c.asked - got))}">`, "full")}</div>
     <p class="hint" id="dpInfo"></p>
-    <div class="row btns"><button class="btn primary" data-a="ok" type="button">Confirm Payment</button><button class="btn" data-close type="button">Cancel</button></div>`, async e => {
-      if (e.target.closest("[data-a]")?.dataset.a !== "ok") return;
-      const amt = toNum($("#dpAmt").value); if (!amt) return toast("Enter the amount received");
-      closeSheet(); ODOC.kind = amt >= c.total ? "kw" : "ko";
-      if (amt >= c.total) return commit(o, withStatus(o, "dikerjakan", { fullPay: true }), "Full payment recorded", `Full payment received: ${rp(amt)}`);
-      const n = withStatus(o, "dikerjakan"); if (amt !== c.asked) n.dpPaid = amt; else delete n.dpPaid;
-      commit(o, n, `Down payment recorded: ${rp(amt)}`, `Down payment received: ${rp(amt)}${amt !== c.asked ? ` (asked ${rp(c.asked)})` : ""}`);
+    <div class="row btns"><button class="btn primary" data-a="ok" type="button">Konfirmasi Pembayaran</button><button class="btn" data-a="wait" type="button" hidden>Catat, Tunggu Kekurangan</button><button class="btn" data-close type="button">Batal</button></div>`, async e => {
+      const act = e.target.closest("[data-a]")?.dataset.a; if (act !== "ok" && act !== "wait") return;
+      const amt = toNum($("#dpAmt").value); if (!amt) return toast("Isi nominal yang masuk");
+      const have = got + amt; closeSheet();
+      if (act === "wait") return commit(o, { ...o, parts: [...(o.parts || []), { id: uid("p"), st: "dp", at: Date.now(), amount: amt }] }, `DP sebagian dicatat: ${rp(amt)}`, `DP sebagian masuk: ${rp(amt)} (total ${rp(have)})`);
+      ODOC.kind = have >= c.total ? "kw" : "ko";
+      if (have >= c.total) { const n = withStatus(o, "dikerjakan", { fullPay: true }); if (have > c.total) { n.overpaid = have - c.total; n.overAt = Date.now(); }
+        return commit(o, n, "Lunas di awal", `Dibayar penuh: ${rp(amt)}${have > c.total ? `, lebih bayar ${rp(have - c.total)}` : ""}`); }
+      const n = withStatus(o, "dikerjakan"); if (have !== c.asked) n.dpPaid = have; else delete n.dpPaid;
+      commit(o, n, `DP dicatat: ${rp(have)}`, `DP masuk: ${rp(amt)}${got ? ` (total ${rp(have)})` : ""}${have !== c.asked ? ` (ditagih ${rp(c.asked)})` : ""}${have < min ? " · dikerjakan walau DP di bawah minimum" : ""}`);
     });
-  const info = () => { const a = toNum($("#dpAmt").value);
-    $("#dpInfo").textContent = !a ? `Asked: ${rp(c.asked)} (${c.askedPct}%).` : a >= c.total ? `This covers the full ${rp(c.total)}: the order will be marked as paid in full.`
-      : `Asked: ${rp(c.asked)} (${c.askedPct}%). Received ${rp(a)} = ${num(a / c.total * 100, 1)}%, balance after this: ${rp(c.total - a)}.${a > c.asked ? " The extra counts toward the balance." : a < c.asked ? " Less than asked: the rest moves to the final payment." : ""}`; };
+  const info = () => { const a = toNum($("#dpAmt").value), have = got + a, low = a > 0 && have < min, ok = $("[data-a='ok']");
+    $("[data-a='wait']").hidden = !low; $("[data-a='wait']").classList.toggle("primary", low); ok.classList.toggle("primary", !low); ok.textContent = low ? "Tetap Kerjakan" : "Konfirmasi Pembayaran";
+    $("#dpInfo").innerHTML = (got ? `Sudah masuk sebelumnya ${rp(got)}. ` : "") + (!a ? `Ditagih ${rp(c.asked)} (${c.askedPct}%).`
+      : have > c.total ? `Total ${rp(have)} melebihi tagihan ${rp(c.total)}: order lunas, <b>lebih bayar ${rp(have - c.total)}</b> dicatat untuk dikembalikan atau jadi saldo.`
+      : have === c.total ? `Menutup seluruh tagihan ${rp(c.total)}: order dicatat lunas di awal.`
+      : low ? `Total ${rp(have)} = ${num(have / c.total * 100, 1)}%, <b>di bawah DP minimum ${dpMin()}% (${rp(min)})</b>. Sesuai ketentuan pengerjaan dimulai setelah DP cukup. Pilih <b>Catat, Tunggu Kekurangan</b>, atau <b>Tetap Kerjakan</b>.`
+      : `Total ${rp(have)} = ${num(have / c.total * 100, 1)}%. Sisa pelunasan nanti ${rp(c.total - have)}.`); };
   $("#dpAmt").oninput = info; info();
+}
+/* final payment: the full balance, part of it (instalment, kept while the order waits), part of it with the small rest let go
+   (e.g. a bank fee the customer did not cover), or more than the balance (kept as overpaid) */
+function plSheet(o) {
+  const c = calc(o), got = partSum(o, "pl"), due = Math.max(0, c.rest - got);
+  openSheet(`Konfirmasi Pelunasan · Order ${qfmt(o.queue)}`, `<div class="fg">${field("Nominal Masuk (Rp)", `<input id="plAmt" class="money" inputmode="numeric" maxlength="17" value="${money(due)}">`, "full")}</div>
+    <p class="hint" id="plInfo"></p>
+    <div class="row btns"><button class="btn primary" data-a="ok" type="button">Konfirmasi Lunas</button><button class="btn primary" data-a="part" type="button" hidden>Catat Cicilan, Tunggu Sisa</button><button class="btn" data-a="off" type="button" hidden>Lunas, Ikhlaskan Sisa</button><button class="btn" data-close type="button">Batal</button></div>`, async e => {
+      const act = e.target.closest("[data-a]")?.dataset.a; if (!["ok", "part", "off"].includes(act)) return;
+      const amt = toNum($("#plAmt").value); if (!amt && act !== "off") return toast("Isi nominal yang masuk");
+      closeSheet(); const part = amt ? [{ id: uid("p"), st: "pl", at: Date.now(), amount: amt }] : [];
+      if (act === "part") return commit(o, { ...o, parts: [...(o.parts || []), ...part] }, `Cicilan dicatat: ${rp(amt)}`, `Cicilan pelunasan masuk: ${rp(amt)}, sisa ${rp(due - amt)}`);
+      ODOC.kind = "kw";
+      if (act === "off") { const n = withStatus(o, "lunas"); n.parts = [...(o.parts || []), ...part]; n.writeOff = due - amt;
+        return commit(o, n, "Lunas, sisa diikhlaskan", `Pelunasan masuk ${rp(amt)}, kekurangan ${rp(due - amt)} diikhlaskan`); }
+      const n = withStatus(o, "lunas"); if (amt > due) { n.overpaid = amt - due; n.overAt = Date.now(); }
+      commit(o, n, "Pelunasan dicatat", `Pelunasan masuk: ${rp(amt)}${amt > due ? `, lebih bayar ${rp(amt - due)}` : ""}`);
+    });
+  const info = () => { const a = toNum($("#plAmt").value), short = a < due, ok = $("[data-a='ok']");
+    $("[data-a='part']").hidden = !short || !a; $("[data-a='off']").hidden = !short; ok.hidden = short;
+    $("#plInfo").innerHTML = (got ? `Cicilan sebelumnya ${rp(got)}. ` : "") + `Sisa tagihan ${rp(due)}. ` + (a > due ? `<b>Lebih bayar ${rp(a - due)}</b> dicatat untuk dikembalikan atau jadi saldo.`
+      : short ? `Kurang <b>${rp(due - a)}</b>. Catat sebagai cicilan (order tetap menunggu sisa), atau ikhlaskan sisa (mis. potongan admin bank).` : "Pas, order lunas."); };
+  $("#plAmt").oninput = info; info();
 }
 function cancelSheet(o, editing) {
   const paid = effIdx(o) >= idx("dikerjakan"), cc = o.cancel || {};

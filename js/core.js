@@ -176,19 +176,27 @@ function calc(o) {
 }
 /* the figures of the down payment invoice: always what was asked, even after a different amount came in */
 const askedCalc = o => { const c = calc(o); return { ...c, dp: c.asked, pct: c.askedPct, rest: c.total - c.asked }; };
+/* partial payments (o.parts) received while an invoice is still open: a down payment below the minimum (st "dp"),
+   or the final payment in instalments (st "pl"). They count as money received on their own dates; the stage payment that
+   completes the invoice is the remainder. o.overpaid = received above the total; o.writeOff = small shortfall let go. */
+const partsOf = (o, st) => (o.parts || []).filter(p => !st || p.st === st);
+const partSum = (o, st) => sum(partsOf(o, st), p => p.amount);
+const dpMin = () => S.settings.dpMin ?? 50;
 /* money actually received, dated, including a refund on cancellation */
 function receipts(o) {
   const c = calc(o), e = effIdx(o), r = [];
-  if (e >= idx("dikerjakan")) r.push({ at: at(o, "dikerjakan") || o.createdAt, kind: o.fullPay ? "Full Payment" : "Down Payment", amount: o.fullPay ? c.total : c.dp });
-  if (e >= idx("lunas") && !o.fullPay) r.push({ at: at(o, "lunas") || o.updatedAt, kind: "Final Payment", amount: c.rest });
+  partsOf(o).forEach(p => r.push({ at: p.at, kind: p.st === "dp" ? "DP (sebagian)" : "Pelunasan (cicilan)", amount: p.amount }));
+  if (e >= idx("dikerjakan")) r.push({ at: at(o, "dikerjakan") || o.createdAt, kind: o.fullPay ? "Full Payment" : "Down Payment", amount: (o.fullPay ? c.total : c.dp) - partSum(o, "dp") });
+  if (e >= idx("lunas") && !o.fullPay) r.push({ at: at(o, "lunas") || o.updatedAt, kind: "Final Payment", amount: c.rest - partSum(o, "pl") - (o.writeOff || 0) });
+  if (o.overpaid) r.push({ at: o.overAt || o.updatedAt, kind: "Lebih bayar", amount: o.overpaid });
   extrasOf(o).filter(x => x.paidAt).forEach(x => r.push({ at: x.paidAt, kind: `${REV_TYPE[x.type].short}: ${x.note || ""}`.replace(/: $/, ""), amount: x.fee, extra: x.id }));
   if (o.status === "batal" && o.cancel && o.cancel.rule === "refund") { const p = sum(r, x => x.amount); if (p) r.push({ at: o.cancel.at, kind: "Refund", amount: -p }); }
   return r.filter(x => x.amount);
 }
 const paidOf = o => sum(receipts(o), x => x.amount);
-const owedOf = o => isActive(o) || o.status === "selesai" ? grandTotal(o) - paidOf(o) : 0;
+const owedOf = o => isActive(o) || o.status === "selesai" ? Math.max(0, grandTotal(o) - (o.writeOff || 0) - paidOf(o)) : 0;
 /* what the customer has been asked to pay right now: the open stage invoice plus any unpaid extra charge */
-function billedNow(o) { const c = calc(o); return (o.status === "menunggu_dp" ? c.dp : o.status === "minta_lunas" ? c.rest : 0) + (o.status === "batal" ? 0 : extraOwed(o)); }
+function billedNow(o) { const c = calc(o); return (o.status === "menunggu_dp" ? Math.max(0, c.dp - partSum(o, "dp")) : o.status === "minta_lunas" ? Math.max(0, c.rest - partSum(o, "pl")) : 0) + (o.status === "batal" ? 0 : extraOwed(o)); }
 const costOf = o => sum(S.expenses.filter(x => x.orderId === o.id), x => x.amount);
 const isLate = o => idx(workOf(o)) < idx("minta_lunas") && o.status !== "batal" && o.deadline && toDate(o.deadline) < new Date();
 /* delivered on time: work handed over (final invoice, or receipt when paid upfront) before the due moment */
