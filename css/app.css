@@ -356,6 +356,22 @@ a.hb:hover .hb-l { text-decoration: underline }
   .hero { font-size: 26px }
   .imgset img { width: 72px; height: 72px }
 }
+/* phones, denser: smaller type, tighter spacing, buttons still at least 36px tall for the thumb */
+@media (max-width: 640px) {
+  :root { --t-page: 18px; --t-sec: 13.5px; --t-body: 13px; --t-small: 12.5px; --t-label: 11.5px; --t-cap: 10px; --gap: 10px; --pad: 10px;
+    --gut: max(10px, env(safe-area-inset-left, 0px)); --gut-r: max(10px, env(safe-area-inset-right, 0px)) }
+  body { line-height: 1.45 }
+  main { padding-top: var(--s3) }
+  .appbar .in { height: 44px }
+  .ph { gap: var(--s2) } .ph h1 { font-size: var(--t-page) } .ph-act { gap: 6px }
+  .btn { min-height: 36px; padding: 0 var(--s3) } .btn.sq { width: 36px } .btn.sm { min-height: 32px }
+  .panel > .hd { min-height: 40px; padding-block: 6px }
+  .kpis { gap: 6px } .kpi { padding: 8px 10px; gap: 2px } .kpi .v { font-size: 16px } .kpi .s { font-size: 10.5px }
+  .stt { gap: 6px } .stt-i { padding: 8px 10px } .stt-i b { font-size: 17px }
+  .dt td { padding: 8px var(--pad) }
+  input, select, textarea { min-height: 38px; padding: 6px 10px } .cs-btn { min-height: 38px; padding: 6px 10px; font-size: 13px }
+  .bnav a { padding: 5px 2px 6px }
+}
 
 /* ===== CUSTOMER DOCUMENT: fixed light palette, laid out at 600px and scaled into .nota-frame ===== */
 .nota-frame { overflow: hidden; position: relative; background: var(--sunk); border: 1px solid var(--line); border-radius: var(--rad) }
