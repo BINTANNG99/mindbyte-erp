@@ -20,6 +20,10 @@ PAGES.dashboard = {
       ${kpi(`Received in ${MONTHS[now.getMonth()].slice(0, 3)}`, rp(inM), delta === null ? "no data last month" : `${delta >= 0 ? "+" : ""}${delta}% vs ${MONTHS[(now.getMonth() + 11) % 12].slice(0, 3)}`, delta !== null && delta < 0 ? "down" : delta > 0 ? "up" : "")}
       ${kpi(late.length ? "Overdue" : "Due in 48 Hours", late.length || due.length, late.length ? "past the due date" : "orders in progress", due.length ? "alert" : "")}
     </div>`;
+    /* how many active orders sit in each stage; a tap opens the order list filtered to that stage */
+    const stages = [["menunggu_dp", "amb"], ["dikerjakan", "blu"], ["minta_lunas", "red"], ["lunas", "grn"]];
+    const strip = `<nav class="stt" aria-label="Active orders by stage">${stages.map(([k, c]) => { const L = act.filter(o => o.status === k);
+      return `<a class="stt-i s-${c}" href="#/orders" onclick="OL.st='${k}'"><span class="l">${ST[k].short}</span><b>${L.length}</b><span class="s">${rp(sum(L, owedOf))}</span></a>`; }).join("")}</nav>`;
     const at_ = attentionItems();
     const attn = panel(`Needs Attention`, at_.length ? `<ul class="attn">${at_.map(([c, t, d, r]) => `<li class="a-${c}"><a href="#/${r}"><b>${esc(t)}</b><span>${esc(d)}</span></a></li>`).join("")}</ul>` : `<p class="hint">Nothing needs attention right now.</p>`, { right: `<span class="hint">${at_.length ? plural(at_.length, "item") : "all clear"}</span>` });
     const tgt = target ? panel("Monthly Target", `<div class="meter-row"><div class="meter"><i style="width:${Math.min(100, inM / target * 100)}%"></i></div><b>${num(inM / target * 100, 0)}%</b></div><p class="hint">${rp(inM)} of ${rp(target)} received this month${inM < target ? ` · ${rp(target - inM)} to go` : ""}.</p>`) : "";
@@ -38,7 +42,7 @@ PAGES.dashboard = {
     const log = S.orders.flatMap(o => (o.log || []).map(l => ({ ...l, o }))).sort((a, b) => b.at - a.at).slice(0, 8);
 
     return page("Sales", "Dashboard", `${DAYS[now.getDay()]}, ${fmtDate(now.getTime())}`, `<a class="btn" href="#/estimate">Price Estimate</a><a class="btn primary" href="#/new">New Order</a>`, `
-      ${kp}${attn}${tgt}
+      ${kp}${strip}${attn}${tgt}
       ${dupList.length ? `<div class="alertbar"><b>Duplicate order numbers.</b> ${dupList.map(o => `<a href="#/order/${esc(o.id)}">${qfmt(o.queue)} · ${esc(o.project || "order")}</a>`).join(", ")}. Change the number on one of them.</div>` : ""}
       <div class="grid g-main">
         <div class="stack">
