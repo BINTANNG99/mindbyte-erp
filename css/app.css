@@ -156,6 +156,7 @@ table.dt { width: 100%; border-collapse: collapse; font-size: var(--t-small) }
   .dt tr.er, .dt tr.grp, .dt tr.sgrp { display: block; padding: 0 } .dt tr.er td { padding: var(--s5) var(--s3) }
   .dt tr.grp td { padding: var(--s2) var(--s3) } .dt tr.sgrp td:first-child { display: none } .dt tr.sgrp td { padding: var(--s2) var(--s3) 0 }
   .dt td.r.dl { white-space: normal; max-width: 110px }
+  .dt td.r .sub { display: block; white-space: normal; max-width: 130px; margin-left: auto; text-align: right }
 }
 
 /* ---------- badges & bars ---------- */
