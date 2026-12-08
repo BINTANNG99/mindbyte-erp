@@ -198,6 +198,7 @@ const T = {
     "Setiap baris order lama tanpa kode daftar harga mendapat sampai 5 saran dari daftar harga, diurutkan dari kata yang cocok di baris dan nama pekerjaan. Hanya baris yang dicentang yang disimpan; harga, nama, dan nominal order tidak berubah. Kategori order mengikuti layanan yang ditautkan (HQ, TECHNO, atau PRAXIS) kecuali brand sudah dipilih di order.",
 
   /* common dialogs and buttons */
+  "Down Payment Invoice Number": "Nomor Invoice DP", "Down Payment Receipt Number": "Nomor Kuitansi DP", "Final Payment Invoice Number": "Nomor Invoice Pelunasan", "Final Payment Receipt Number": "Nomor Kuitansi Pelunasan",
   "Confirm": "Konfirmasi", "Reload price list": "Muat ulang daftar harga", "Replace": "Ganti", "Close": "Tutup", "Done": "Selesai", "Yes": "Ya", "No": "Tidak", "Add": "Tambah", "Remove": "Hapus", "Amount": "Nominal", "Optional": "Opsional",
   "Update now": "Perbarui sekarang", "Later": "Nanti", "Sign in": "Masuk", "Email": "Email", "Password": "Kata sandi",
 
@@ -263,6 +264,9 @@ const P = [
   [/^Changing the order number also changes the numbers on every document of this order \((.+)\)\.$/, "Mengubah nomor order juga mengubah nomor semua dokumen order ini ($1)."],
   [/^until (.+) \(renewed each day the app is used\)\. The GitHub token is kept on the sign-in server, not in this browser\.$/, (m, a) => "sampai " + D(a) + " (diperpanjang setiap hari aplikasi dipakai). Token GitHub disimpan di server login, bukan di browser ini."],
   [/^Replace the whole price list with the (\d+) services from "Price List Twitter\.pdf"\? Services you added yourself will be removed\. Orders are not affected\.$/, "Ganti seluruh daftar harga dengan $1 layanan dari price list HQ, PRAXIS, dan TECHNO (12 November 2026)? Layanan yang Anda tambahkan sendiri akan terhapus. Order tidak terpengaruh."],
+  [/^Down payment 100% = full payment upfront: .* the account is printed on the invoice\.( Fill in the bank account in Settings before choosing bank transfer\.)?$/, (m, b) =>
+    "DP 100% = lunas di depan: satu Invoice, lalu satu Kuitansi setelah dibayar. Selain itu order mendapat Invoice DP, Kuitansi DP, Invoice Pelunasan, dan Kuitansi Pelunasan. Dengan QRIS, kode QR jadi halaman terpisah di samping tiap invoice; dengan transfer bank, rekening dicetak di invoice." + (b ? " Isi rekening bank di Pengaturan sebelum memilih transfer bank." : "")],
+  [/^Down Payment \((\d+)%\)$/, "DP ($1%)"],
   [/^Customer name for order (.+)$/, "Nama pelanggan untuk order $1"], [/^Shown with order (.+) · this template has been edited\.$/, "Ditampilkan dengan order $1 · template ini sudah diubah."],
   [/^Last order -$/, "Order terakhir -"], [/^No customer · (.+)$/, "Tanpa pelanggan · $1"],
   [/^Could not save: (.*)$/, "Gagal menyimpan: $1"], [/^Error: (.*)$/, "Kesalahan: $1"], [/^Restore failed: (.*)$/, "Gagal memulihkan: $1"],
