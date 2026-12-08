@@ -143,7 +143,7 @@ const T = {
   "Phone Notifications": "Notifikasi HP", "Data Backup": "Cadangan Data",
   "Data is stored in this browser on this device. Download a backup regularly, and use it to move your data to another device.": "Data tersimpan di browser perangkat ini. Unduh cadangan secara rutin, dan pakai untuk memindahkan data ke perangkat lain.",
   "No backup has been downloaded yet.": "Belum pernah mengunduh cadangan.", "Download Backup": "Unduh Cadangan", "Import WhatsApp Contacts (.vcf)": "Impor Kontak WhatsApp (.vcf)",
-  "Restore from Backup": "Pulihkan dari Cadangan", "Reload Price List from PDF": "Muat Ulang Daftar Harga dari PDF", "Delete All Data": "Hapus Semua Data",
+  "Restore from Backup": "Pulihkan dari Cadangan", "Reload Price List from PDF": "Muat Ulang Daftar Harga Bawaan", "Delete All Data": "Hapus Semua Data",
   "Proofs of payment, logo and QRIS images are not included in the backup file.": "Bukti bayar, logo, dan gambar QRIS tidak ikut di file cadangan.",
   "About": "Tentang", "Services": "Layanan", "Storage": "Penyimpanan", "This device (IndexedDB)": "Perangkat ini (IndexedDB)", "Version": "Versi", "Save Settings": "Simpan Pengaturan",
   "e.g. BCA": "mis. BCA", "0 = off": "0 = mati", "Message": "Pesan",
@@ -198,7 +198,7 @@ const T = {
     "Setiap baris order lama tanpa kode daftar harga mendapat sampai 5 saran dari daftar harga, diurutkan dari kata yang cocok di baris dan nama pekerjaan. Hanya baris yang dicentang yang disimpan; harga, nama, dan nominal order tidak berubah. Kategori order mengikuti layanan yang ditautkan (HQ, TECHNO, atau PRAXIS) kecuali brand sudah dipilih di order.",
 
   /* common dialogs and buttons */
-  "Confirm": "Konfirmasi", "Close": "Tutup", "Done": "Selesai", "Yes": "Ya", "No": "Tidak", "Add": "Tambah", "Remove": "Hapus", "Amount": "Nominal", "Optional": "Opsional",
+  "Confirm": "Konfirmasi", "Reload price list": "Muat ulang daftar harga", "Replace": "Ganti", "Close": "Tutup", "Done": "Selesai", "Yes": "Ya", "No": "Tidak", "Add": "Tambah", "Remove": "Hapus", "Amount": "Nominal", "Optional": "Opsional",
   "Update now": "Perbarui sekarang", "Later": "Nanti", "Sign in": "Masuk", "Email": "Email", "Password": "Kata sandi",
 
   /* notifications (toasts) */
@@ -220,7 +220,7 @@ const T = {
   "This category already exists": "Kategori ini sudah ada", "This file is not a valid backup": "File ini bukan cadangan yang valid", "Tick at least one line first": "Centang minimal satu baris dulu",
   "Worker deleted": "Pekerja dihapus", "Worker payment recorded": "Pembayaran pekerja dicatat",
   "taken from \"Price List Twitter\". Prices are starting prices; \"To\" is the usual upper limit. Changing a price here does not change orders already made.":
-    "dari \"Price List Twitter\". Harga adalah harga awal; \"Sampai\" adalah batas atas biasa. Mengubah harga di sini tidak mengubah order yang sudah ada.",
+    "dari price list HQ, PRAXIS, dan TECHNO (berlaku 12 November 2026). Harga adalah harga mulai; \"Sampai\" adalah batas atas rentang. Mengubah harga di sini tidak mengubah order yang sudah ada.",
   "no expenses recorded": "belum ada pengeluaran", "Order saved": "Order disimpan", "Copied": "Tersalin", "Saved": "Tersimpan"
 };
 
@@ -262,6 +262,7 @@ const P = [
        "The QRIS page shows the static code: the customer types the amount.": "Halaman QRIS memakai kode statis: pelanggan mengetik nominalnya." }[c] || c)],
   [/^Changing the order number also changes the numbers on every document of this order \((.+)\)\.$/, "Mengubah nomor order juga mengubah nomor semua dokumen order ini ($1)."],
   [/^until (.+) \(renewed each day the app is used\)\. The GitHub token is kept on the sign-in server, not in this browser\.$/, (m, a) => "sampai " + D(a) + " (diperpanjang setiap hari aplikasi dipakai). Token GitHub disimpan di server login, bukan di browser ini."],
+  [/^Replace the whole price list with the (\d+) services from "Price List Twitter\.pdf"\? Services you added yourself will be removed\. Orders are not affected\.$/, "Ganti seluruh daftar harga dengan $1 layanan dari price list HQ, PRAXIS, dan TECHNO (12 November 2026)? Layanan yang Anda tambahkan sendiri akan terhapus. Order tidak terpengaruh."],
   [/^Customer name for order (.+)$/, "Nama pelanggan untuk order $1"], [/^Shown with order (.+) · this template has been edited\.$/, "Ditampilkan dengan order $1 · template ini sudah diubah."],
   [/^Last order -$/, "Order terakhir -"], [/^No customer · (.+)$/, "Tanpa pelanggan · $1"],
   [/^Could not save: (.*)$/, "Gagal menyimpan: $1"], [/^Error: (.*)$/, "Kesalahan: $1"], [/^Restore failed: (.*)$/, "Gagal memulihkan: $1"],
