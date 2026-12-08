@@ -32,7 +32,7 @@ const T = {
   "Needs Attention": "Perlu Ditindaklanjuti", "No backup downloaded yet": "Belum pernah unduh cadangan",
   "Your data lives only on this device until you download a backup.": "Data hanya tersimpan di perangkat ini sampai Anda mengunduh cadangan.",
   "by due date": "urut tenggat", "Cash Received, Last 12 Months": "Uang Masuk, 12 Bulan Terakhir", "Recent Activity": "Aktivitas Terbaru",
-  "Send payment reminder": "Kirim pengingat bayar", "Cash received per month": "Uang masuk per bulan",
+  "Send payment reminder": "Kirim pengingat bayar", "Active orders by stage": "Order aktif per tahap", "Cash received per month": "Uang masuk per bulan",
 
   /* pipeline */
   "List View": "Tampilan Daftar", "to collect now": "bisa ditagih sekarang", "still to collect": "belum tertagih", "No customer": "Tanpa pelanggan", "paid": "lunas",
