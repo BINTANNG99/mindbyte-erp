@@ -383,9 +383,12 @@ PAGES.order = {
     more.push(`<button class="btn danger" data-o="del" type="button">${ic("trash")}Delete Order</button>`);
     const docs = panel("Customer Documents", `<div class="seg">${ks.map(k => `<button type="button" data-o="doc" data-k="${k}" aria-pressed="${k === ODOC.kind}">${docLabel(o, k)}</button>`).join("")}</div>
       ${ks.length ? `<div class="nota-frame" id="oFrame"></div>
-      <div class="row btns"><button class="btn primary" data-o="png" type="button">${ic("dl")}Download PNG</button><button class="btn" data-o="pdf" type="button">${ic("dl")}Download PDF</button><button class="btn" data-o="share" type="button">${ic("wa")}Send via WhatsApp</button><button class="btn" data-o="copy" type="button">${ic("copy")}Copy Message</button></div>
+      <div class="send2"><b>Send to Customer</b>${cu?.phone ? `<span class="hint">WhatsApp ${esc(cu.phone)}</span>` : ""}
+        <div class="row btns"><button class="btn primary" data-o="send1" type="button"${cu?.phone ? "" : " disabled"}>${ic("wa")}1. Send Message</button><button class="btn primary" data-o="send2" type="button">${ic("dl")}2. Send PDF File</button></div>
+        <p class="hint">${cu?.phone ? "Step 1 opens the customer's chat with the message filled in: tap send in WhatsApp. Step 2 shares the PDF: choose WhatsApp, then the same chat." : "Add the customer's WhatsApp number to send from here."}</p></div>
+      <div class="row btns"><button class="btn" data-o="png" type="button">${ic("dl")}Download PNG</button><button class="btn" data-o="pdf" type="button">${ic("dl")}Download PDF</button><button class="btn" data-o="copy" type="button">${ic("copy")}Copy Message</button></div>
       ${exportPages(o, ODOC.kind).length > 1 ? `<p class="hint"><b>Paid by QRIS:</b> every download includes the QRIS page. PDF = one file with 2 pages, PNG = 2 images. ${QRIS.state === "ok" ? "The QRIS code carries the amount (dynamic QRIS)." : QRIS.state === "loading" ? "Preparing the QRIS code with the amount…" : "The QRIS page shows the static code: the customer types the amount."}</p>` : ""}
-      <p class="hint">On a phone, Send via WhatsApp shares the PNG together with the message. On a computer it opens the chat with the message; attach the downloaded PNG.</p>` : `<p class="hint">No documents for this order.</p>`}`);
+` : `<p class="hint">No documents for this order.</p>`}`);
     return page("Sales · Orders", `Order ${qfmt(o.queue)}`, `${esc(o.project || "")}`, `${badge(o)}${o.archived ? ` <span class="badge b-gry">Past order</span>` : ""}`, `
       ${!cu && !batal && o.status !== "selesai" ? `<div class="alertbar"><b>No customer on this order.</b> The documents print "Bill To -" and WhatsApp cannot open the chat. Add the customer before sending the invoice. <button class="btn sm" data-o="setcust" type="button">Add Customer</button> <a class="btn sm link" href="#/nocust">All orders without a customer</a></div>` : ""}
       ${dups.length ? `<div class="alertbar"><b>Duplicate order number.</b> ${qfmt(o.queue)} is also used by ${dups.map(x => `<a href="#/order/${esc(x.id)}">${esc(x.project || "another order")}</a>`).join(", ")}.</div>` : ""}
@@ -448,12 +451,14 @@ async function orderAction(a, b, id) {
   if (a === "timeline") return timelineSheet(o);
   if (a === "copystage") return copyText(waText(o, stageMsg(o, k)), `Message copied: ${stageLabel(o, k)}`);
   if (a === "setcust") { quickCustomer(o); return; }
-  if (a === "png" || a === "pdf" || a === "share" || a === "copy") {
+  if (a === "send1") { if (!clientPhone(o)) return toast("This customer has no WhatsApp number"); window.open(waLink(clientPhone(o), waText(o, ODOC.kind)), "_blank", "noopener"); return; }
+  if (a === "png" || a === "pdf" || a === "share" || a === "copy" || a === "send2") {
     if (a === "copy") return copyText(waText(o, ODOC.kind), "Message copied");
     b.disabled = true;
     try {
       if (a === "png") await notaPng(o, ODOC.kind);
       if (a === "pdf") await notaPdf(o, ODOC.kind);
+      if (a === "send2") await notaSendFile(o, ODOC.kind);
       if (a === "share") { const shared = matchMedia("(pointer:coarse)").matches && await notaShare(o, ODOC.kind); if (!shared) window.open(waLink(clientPhone(o), waText(o, ODOC.kind)), "_blank", "noopener"); }
     } catch (e) { toast(e.message || "Could not create the document"); } finally { b.disabled = false; }
     return;
