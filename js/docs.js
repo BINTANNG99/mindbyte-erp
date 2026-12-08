@@ -264,7 +264,7 @@ async function notaPng(o, k) {
   }
 }
 /* PDF: one file, one page per document */
-async function notaPdf(o, k) {
+async function notaPdfBlob(o, k) {
   if (!window.jspdf) throw new Error("The PDF module has not loaded (needs internet)");
   const ks = exportPages(o, k), { jsPDF } = window.jspdf, w = 148; let pdf = null;
   for (const p of ks) {
@@ -272,7 +272,26 @@ async function notaPdf(o, k) {
     if (!pdf) pdf = new jsPDF({ unit: "mm", format: [w, h], orientation: or }); else pdf.addPage([w, h], or);
     pdf.addImage(cv.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, w, h);
   }
-  download(docFileName(o, ks[0], "pdf"), pdf.output("blob"), ks.length > 1 ? "PDF downloaded (invoice + QRIS, 2 pages)" : "Document downloaded");
+  return pdf.output("blob");
+}
+async function notaPdf(o, k) {
+  const ks = exportPages(o, k);
+  download(docFileName(o, ks[0], "pdf"), await notaPdfBlob(o, k), ks.length > 1 ? "PDF downloaded (invoice + QRIS, 2 pages)" : "Document downloaded");
+}
+/* step 2 of sending to the customer: the PDF goes through the phone's share sheet (pick the customer's chat in WhatsApp).
+   WhatsApp lets a web page choose the recipient only for text (wa.me), not for files, so the chat is picked by hand.
+   Building the PDF can outlast the tap's permission to share, so a second tap is asked for when the browser refuses. */
+async function notaSendFile(o, k) {
+  const file = new File([await notaPdfBlob(o, k)], docFileName(o, exportPages(o, k)[0], "pdf"), { type: "application/pdf" });
+  const share = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") throw e; } };
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) { download(file.name, file, "PDF downloaded: attach it in the customer's WhatsApp chat"); return; }
+  try { await share(); }
+  catch (e) {
+    if (e.name !== "NotAllowedError") throw e;
+    openSheet("Send PDF", `<p class="hint">The PDF is ready. Tap Share, choose WhatsApp, then pick the customer's chat (it is at the top after step 1).</p>
+      <div class="row btns"><button class="btn primary" data-a="go" type="button">${ic("wa")}Share PDF</button><button class="btn" data-close type="button">Cancel</button></div>`,
+      async ev => { if (ev.target.closest("[data-a]")?.dataset.a !== "go") return; closeSheet(); await share().catch(x => toast(x.message || "Could not share")); });
+  }
 }
 /* share the PNGs straight to WhatsApp on phones that support the share sheet */
 async function notaShare(o, k) {
