@@ -2,6 +2,15 @@
    the "Update Now" bar on every device lists the entries it does not have yet.
    Keep this file as one JSON array after "=", because the update bar reads it as JSON. */
 window.MB_CHANGELOG = [
+ {"id": "2026-12-09-2", "items": [
+  "Kalkulator Harga di form order: pilih layanan, jenjang, tambahan kesulitan, deadline, dan akun Turnitin; harga internal (rincian) dan harga klien muncul otomatis sesuai price list",
+  "Biaya kilat otomatis: dihitung dari waktu normal di price list (12 jam dari waktu normal 1 hari = +50%), dan form order memberi peringatan bila deadline kurang dari 24 jam",
+  "Tombol Tunda Deadline di halaman order, lengkap dengan alasan dan riwayat deadline awal",
+  "Link Folder Drive di halaman order (folder nomor antrian dan folder tahun)",
+  "Masa revisi di Pengaturan kini dalam hari (sesuai Panduan: 3 hari)",
+  "Layar login berbahasa Indonesia",
+  "Siap 2027: filter Tahun di daftar order; folder Drive 2027 sudah disiapkan"
+ ]},
  {"id": "2026-12-09-1", "items": [
   "Kirim Pesan di Android kini membuka WhatsApp Business (nomor resmi +62 899-3624-999), bukan WhatsApp biasa. Bisa diganti di Pengaturan > Aplikasi WhatsApp di HP ini",
   "Tombol baru 2. Kirim PNG: kirim gambar invoice (+ halaman QRIS) langsung ke WhatsApp, selain 2. Kirim PDF",
