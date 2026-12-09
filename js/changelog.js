@@ -4,7 +4,7 @@
 window.MB_CHANGELOG = [
  {"id": "2026-12-09-2", "items": [
   "Kalkulator Harga di form order: pilih layanan, jenjang, tambahan kesulitan, deadline, dan akun Turnitin; harga internal (rincian) dan harga klien muncul otomatis sesuai price list",
-  "Biaya kilat otomatis: dihitung dari waktu normal di price list (12 jam dari waktu normal 1 hari = +50%), dan form order memberi peringatan bila deadline kurang dari 24 jam",
+  "Biaya kilat otomatis: deadline kurang dari 24 jam kena tambahan (12 jam = +50%, makin mepet makin besar, maks. +100%); 24 jam atau lebih tidak kena. Form order memberi peringatan",
   "Tombol Tunda Deadline di halaman order, lengkap dengan alasan dan riwayat deadline awal",
   "Link Folder Drive di halaman order (folder nomor antrian dan folder tahun)",
   "Masa revisi di Pengaturan kini dalam hari (sesuai Panduan: 3 hari)",

@@ -1,7 +1,8 @@
 /* MINDBYTE Order System: Kalkulator Harga di form order.
    Rumus sesuai price list HQ/PRAXIS/TECHNO (bagian "Cara menghitung harga"):
    Harga akhir = (Harga mulai x Jumlah) x (1 + Tambahan kesulitan, maks. 100%) x (1 + Tambahan kilat) + Biaya langsung
-   Tambahan kilat = (1 - Sisa waktu / Waktu normal) x 100%, maks. 100%; realtime = 100%.
+   Tambahan kilat (aturan Bintang, 9 Des 2026): deadline 24 jam atau lebih = tidak kilat, apa pun waktu normal layanannya.
+   Deadline kurang dari 24 jam = (1 - sisa jam / 24) x 100%, maks. 100% (12 jam = +50%). Realtime = +100%.
    Jasa dibulatkan ke Rp1.000 (di bawah Rp10.000) atau Rp5.000. Biaya langsung (akun Turnitin 35rb/hari, APC, dll.) ditambahkan apa adanya.
    Semua angka dibaca dari daftar harga (S.prices), jadi kalkulator ikut berubah saat price list diubah. Teks di file ini langsung Bahasa Indonesia. */
 "use strict";
@@ -36,16 +37,15 @@ function kalHitung() {
   const p = S.prices.find(x => x.id === KAL.pid); if (!p) return null;
   const tiers = kalTiers(p), tier = tiers[KAL.tier] || tiers[0], qty = Math.max(1, toNum(KAL.qty) || 1);
   const rules = kalDiffRules(p), dPct = Math.min(100, rules.reduce((a, r) => a + (r.per ? Math.min(r.max, r.pct * Math.max(0, toNum(KAL.counts[r.id]))) : KAL.diffs.includes(r.id) ? r.pct : 0), 0));
-  const normal = KAL.normal === "" ? null : toNum(KAL.normal);
   const t0 = KAL.start ? fromLocal(KAL.start) : Date.now(), t1 = KAL.due ? fromLocal(KAL.due) : 0, sisa = t1 ? (t1 - t0) / 3600e3 : null;
   let rPct = 0, rWhy = "Tanpa deadline: tidak ada tambahan kilat";
   if (KAL.realtime) { rPct = 100; rWhy = "Realtime: +100%"; }
   else if (sisa !== null && sisa <= 0) { rPct = 100; rWhy = "Deadline sudah lewat / sama dengan waktu mulai: +100%"; }
-  else if (sisa !== null && normal) { rPct = Math.max(0, Math.min(100, Math.round((1 - sisa / normal) * 100))); rWhy = rPct ? `Sisa ${num(sisa, 1)} jam dari waktu normal ${num(normal)} jam: +${rPct}%` : `Sisa ${num(sisa, 1)} jam, waktu normal ${num(normal)} jam: tidak kilat`; }
-  else if (sisa !== null && !normal) { rPct = sisa < 24 ? Math.round((24 - sisa) / 24 * 100) : 0; rWhy = `Waktu normal tidak tercantum, pakai aturan di bawah 24 jam: sisa ${num(sisa, 1)} jam = +${rPct}%`; }
+  else if (sisa !== null && sisa < 24) { rPct = Math.min(100, Math.round((1 - sisa / 24) * 100)); rWhy = `Kilat: deadline ${num(sisa, 1)} jam lagi (kurang dari 24 jam) = +${rPct}%`; }
+  else if (sisa !== null) rWhy = `Deadline ${num(sisa / 24, 1)} hari lagi (24 jam atau lebih): tidak kilat`;
   const dasar = tier.price * qty, kes = dasar * (1 + dPct / 100), kil = kes * (1 + rPct / 100), jasa = kalRound(kil);
   const turn = Math.max(0, toNum(KAL.turnitin)) * TURNITIN_HARIAN, direct = Math.max(0, toNum(KAL.direct));
-  return { p, tier, tiers, qty, rules, dPct, rPct, rWhy, normal, sisa, dasar, kes, kil, jasa, turn, direct, total: jasa + turn + direct };
+  return { p, tier, tiers, qty, rules, dPct, rPct, rWhy, sisa, dasar, kes, kil, jasa, turn, direct, total: jasa + turn + direct };
 }
 
 function kalBody() {
@@ -56,7 +56,6 @@ function kalBody() {
     ${p ? `<div class="fg" id="kalForm">
       ${r.tiers.length > 1 ? field("Jenjang / Jenis Klien", `<select id="k-tier">${sel(r.tiers.map((t, i) => [String(i), `${t.label} · ${rp(t.price)}`]), String(KAL.tier))}</select>`, "full") : ""}
       ${field(`Jumlah${p.unit ? " (" + esc(p.unit) + ")" : ""}`, `<input id="k-qty" inputmode="numeric" maxlength="4" value="${esc(KAL.qty)}">`)}
-      ${field("Waktu Normal (jam)", `<input id="k-normal" inputmode="numeric" maxlength="5" value="${esc(KAL.normal)}" placeholder="dari price list">`)}
       ${field("Mulai Dihitung (DP + bahan lengkap)", `<input id="k-start" type="datetime-local" value="${esc(KAL.start)}">`)}
       ${field("Deadline", `<input id="k-due" type="datetime-local" value="${esc(KAL.due)}">`)}
       <label class="chk full"><input type="checkbox" id="k-rt"${KAL.realtime ? " checked" : ""}> Realtime (dikerjakan saat ujian/acara berlangsung, +100%)</label>
@@ -64,7 +63,7 @@ function kalBody() {
       ${field("Akun Turnitin (hari, 35rb/hari)", `<input id="k-turn" inputmode="numeric" maxlength="3" value="${esc(KAL.turnitin || "")}" placeholder="0">`)}
       ${field("Biaya Langsung Lain (Rp)", `<input id="k-direct" class="money" inputmode="numeric" maxlength="13" value="${KAL.direct ? money(KAL.direct) : ""}" placeholder="APC, hosting, dll.">`)}
     </div>
-    <div id="kalRes">${kalResult(r)}</div>` : `<p class="hint">Pilih layanan dari price list. Harga jenjang, tambahan kesulitan, waktu normal, dan biaya kilat diambil otomatis dari price list.</p>`}
+    <div id="kalRes">${kalResult(r)}</div>` : `<p class="hint">Pilih layanan dari price list. Harga jenjang dan tambahan kesulitan diambil dari price list. Kilat: deadline kurang dari 24 jam, 12 jam = +50%.</p>`}
   </div>`;
 }
 function kalResult(r) {
@@ -91,7 +90,7 @@ function kalTeksKlien(r) {
 }
 function kalRead() {
   if (!$("#kalForm")) return;
-  KAL.tier = $("#k-tier") ? toNum($("#k-tier").value) : 0; KAL.qty = $("#k-qty").value; KAL.normal = $("#k-normal").value.trim();
+  KAL.tier = $("#k-tier") ? toNum($("#k-tier").value) : 0; KAL.qty = $("#k-qty").value; 
   KAL.start = $("#k-start").value; KAL.due = $("#k-due").value; KAL.realtime = $("#k-rt").checked;
   KAL.diffs = $$("[data-diff]").filter(x => x.checked).map(x => x.dataset.diff);
   KAL.counts = Object.fromEntries($$("[data-cnt]").map(x => [x.dataset.cnt, toNum(x.value)]));
@@ -99,7 +98,7 @@ function kalRead() {
 }
 function kalSetService(p) {
   KAL.pid = p.id; KAL.tier = 0; KAL.qty = 1; KAL.diffs = []; KAL.counts = {}; KAL.realtime = false;
-  const n = kalNormalJam(p); KAL.normal = n === null ? "" : String(n); if (n === 0) KAL.realtime = true;
+  if (kalNormalJam(p) === 0) KAL.realtime = true; /* layanan realtime (mis. HQ-N10) */
 }
 /* dibuka dari form order: deadline form dipakai sebagai deadline kalkulator */
 function openKalkulator() {
