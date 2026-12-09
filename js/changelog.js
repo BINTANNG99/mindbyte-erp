@@ -2,6 +2,11 @@
    the "Update Now" bar on every device lists the entries it does not have yet.
    Keep this file as one JSON array after "=", because the update bar reads it as JSON. */
 window.MB_CHANGELOG = [
+ {"id": "2026-12-09-2", "items": [
+  "Daftar Harga dirapikan untuk HP: tampilan kartu per brand (HQ merah, PRAXIS biru, TECHNO hijau), grup bisa dibuka-tutup",
+  "Setiap layanan menampilkan kode, harga per jenjang (Tugas/Skripsi/Tesis/Disertasi atau Mahasiswa/UMKM/Perusahaan), satuan, waktu normal, dan isi layanan",
+  "Ketuk kartu untuk mengubah layanan; tabel edit cepat tetap ada di tombol Tabel"
+ ]},
  {"id": "2026-12-09-1", "items": [
   "Kirim Pesan di Android kini membuka WhatsApp Business (nomor resmi +62 899-3624-999), bukan WhatsApp biasa. Bisa diganti di Pengaturan > Aplikasi WhatsApp di HP ini",
   "Tombol baru 2. Kirim PNG: kirim gambar invoice (+ halaman QRIS) langsung ke WhatsApp, selain 2. Kirim PDF",
