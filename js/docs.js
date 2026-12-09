@@ -233,7 +233,17 @@ function waText(o, k, tpl) {
   if (x) return fillTpl(tpl ?? tplOf(x.paidAt ? "extrapaid" : "extra"), { ...tplVars(o), document_title: (x.paidAt ? "Receipt" : "Invoice").toUpperCase(), document_no: extraNo(o, x, !!x.paidAt), extra_item: `${REV_TYPE[x.type].label}: ${x.note || ""}`, extra_amount: rp(x.fee) });
   return fillTpl(tpl ?? tplOf(waKey(o, k)), tplVars(o, k));
 }
-const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+/* which WhatsApp app sends: a phone can hold WhatsApp and WhatsApp Business with different numbers (MINDBYTE's official
+   +62 899-3624-999 vs a personal one). wa.me lets the phone choose; on Android an intent link names the app instead.
+   The choice belongs to this device, so it is kept in this browser only (never in the database). iPhone cannot pick the app from a web page. */
+const WA_APPS = { business: "com.whatsapp.w4b", personal: "com.whatsapp" };
+const waApp = () => localStorage.getItem("mb_wa_app") || "business";
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+const waMe = (phone, text) => `https://wa.me/${waNumber(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+const waLink = (phone, text) => { const pkg = WA_APPS[waApp()];
+  return isAndroid() && pkg ? `intent://send/?phone=${waNumber(phone)}${text ? `&text=${encodeURIComponent(text)}` : ""}#Intent;scheme=whatsapp;package=${pkg};S.browser_fallback_url=${encodeURIComponent(waMe(phone, text))};end` : waMe(phone, text); };
+/* an intent link must open in the same tab; wa.me opens a new one */
+function openWa(phone, text) { const u = waLink(phone, text); if (u.startsWith("intent:")) location.href = u; else window.open(u, "_blank", "noopener"); }
 
 /* ---------- export ---------- */
 const safeName = s => s.trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ");
@@ -281,14 +291,17 @@ async function notaPdf(o, k) {
 /* step 2 of sending to the customer: the PDF goes through the phone's share sheet (pick the customer's chat in WhatsApp).
    WhatsApp lets a web page choose the recipient only for text (wa.me), not for files, so the chat is picked by hand.
    Building the PDF can outlast the tap's permission to share, so a second tap is asked for when the browser refuses. */
-async function notaSendFile(o, k) {
-  const file = new File([await notaPdfBlob(o, k)], docFileName(o, exportPages(o, k)[0], "pdf"), { type: "application/pdf" });
-  const share = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") throw e; } };
-  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) { download(file.name, file, "PDF downloaded: attach it in the customer's WhatsApp chat"); return; }
+async function notaSendFile(o, k, fmt = "pdf") {
+  const files = fmt === "png" ? await Promise.all(exportPages(o, k).map(async p => new File([await canvasPng(await snapPage(o, p))], docFileName(o, p, "png"), { type: "image/png" })))
+    : [new File([await notaPdfBlob(o, k)], docFileName(o, exportPages(o, k)[0], "pdf"), { type: "application/pdf" })];
+  const share = async () => { try { await navigator.share({ files }); } catch (e) { if (e.name !== "AbortError") throw e; } };
+  if (!(navigator.canShare && navigator.canShare({ files }))) {
+    for (const [i, f] of files.entries()) { download(f.name, f, fmt === "png" ? `${files.length} gambar terunduh: lampirkan di chat WhatsApp client` : "PDF terunduh: lampirkan di chat WhatsApp client"); if (i < files.length - 1) await new Promise(r => setTimeout(r, 700)); }
+    return; }
   try { await share(); }
   catch (e) {
     if (e.name !== "NotAllowedError") throw e;
-    openSheet("Send PDF", `<p class="hint">The PDF is ready. Tap Share, choose WhatsApp, then pick the customer's chat (it is at the top after step 1).</p>
+    openSheet(fmt === "png" ? "Kirim Gambar" : "Send PDF", `<p class="hint">${fmt === "png" ? "Gambarnya sudah siap." : "The PDF is ready."} Tap Share, choose WhatsApp, then pick the customer's chat (it is at the top after step 1).</p>
       <div class="row btns"><button class="btn primary" data-a="go" type="button">${ic("wa")}Share PDF</button><button class="btn" data-close type="button">Cancel</button></div>`,
       async ev => { if (ev.target.closest("[data-a]")?.dataset.a !== "go") return; closeSheet(); await share().catch(x => toast(x.message || "Could not share")); });
   }

@@ -14,6 +14,7 @@ PAGES.settings = {
             ${field("Business Name", `<input id="s-business" value="${esc(s.business)}">`)}
             ${field("Tagline under the Name", `<input id="s-est" value="${esc(s.est)}" placeholder="est. 2019">`)}
             ${field("Admin WhatsApp Number", `<input id="s-wa" inputmode="tel" value="${esc(s.wa)}" placeholder="08xx-xxxx-xxxx">`)}
+            ${field("Aplikasi WhatsApp di HP ini", `<select id="s-waapp">${sel([["business", "WhatsApp Business"], ["personal", "WhatsApp biasa"], ["auto", "Biarkan HP memilih"]], waApp())}</select>`)}
             ${field("QRIS NMID", `<input id="s-nmid" value="${esc(s.nmid)}">`)}
             ${field("Document Footer", `<input id="s-foot" value="${esc(s.foot)}">`, "full")}
           </div>
@@ -62,6 +63,7 @@ PAGES.settings = {
       $("#bankPv").innerHTML = n && a ? `Printed as: <b>${esc(n)} ${esc(a)}${h ? ` a.n. ${esc(maskName(h))}` : ""}</b>. The details are stored with your data, not in the app's public code.` : "Fill in the bank and account number to be able to choose bank transfer on an order."; };
     ["#s-bankname", "#s-bankacct", "#s-bankholder"].forEach(id => $(id).addEventListener("input", bankPv)); bankPv();
     $("#abarIn").onclick = e => { if (e.target.closest('[data-sa="save"]')) saveSettingsForm(); };
+    $("#s-waapp").onchange = e => { localStorage.setItem("mb_wa_app", e.target.value); toast("Disimpan untuk HP ini"); };
     $("#main").onclick = async e => {
       const clb = e.target.closest("[data-cl]"); if (clb) return cloudAction(clb.dataset.cl, clb);
       const a = e.target.closest("[data-s]")?.dataset.s; if (!a) return;
