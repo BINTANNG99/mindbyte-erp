@@ -87,7 +87,7 @@ const DEF_SETTINGS = {
   business: "MINDBYTE", est: "est. 2019", nmid: "ID1024357290542", wa: "", bank: "",
   /* bank transfer: filled in Settings and kept in the private data repository, never in this (public) code */
   bankName: "", bankAcct: "", bankHolder: "", payVia: "qris",
-  lastQueue: 3066, dpPct: 50, revMax: 2, revHours: 2, monthlyTarget: 0,
+  lastQueue: 3066, dpPct: 50, revMax: 2, revHours: 72, monthlyTarget: 0,
   docNo: { dp: "INV-{n}-DP", ko: "RCT-{n}-DP", pl: "INV-{n}-FP", kw: "RCT-{n}" },
   rev: "Minor revisions are free: a maximum of {max} may be requested within {hours} hours after the files are delivered.\nMinor revisions cover corrections to content and formatting within the job description.\nMajor revisions and additions within the same scope are charged separately and invoiced before the work starts.\nChanges to the title, topic or focus are treated as new work.\nAfter {hours} hours or {max} minor revisions, the work is considered complete.",
   foot: "This document is electronically generated and is valid as proof of transaction.",
@@ -280,7 +280,16 @@ function dueSentence(o) {
   if (t === "range") return `is estimated to be completed by ${fmtDate(o.deadline)}`;
   return `will be completed no later than ${fmtDateTime(o.deadline)}`;
 }
-const fillRules = t => String(t || "").replace(/\{max\}/g, S.settings.revMax).replace(/\{hours\}/g, S.settings.revHours);
+const fillRules = t => String(t || "").replace(/\{max\}/g, S.settings.revMax).replace(/\{hours\}/g, S.settings.revHours).replace(/\{days\}/g, num(S.settings.revHours / 24));
+/* masa revisi dalam teks: 72 jam -> "3 hari", 2 jam -> "2 jam" */
+const revPeriodText = () => S.settings.revHours % 24 === 0 ? `${S.settings.revHours / 24} hari` : `${S.settings.revHours} jam`;
+/* folder Google Drive per tahun (dibuat otomatis oleh workflow di repo data; nama subfolder = nomor antrian) */
+const DRIVE_YEARS = { "2024": "1e1-VPCX809D_5ZT6hpMrSUFn9pbgxZ2U", "2025": "1D7pZcNoCLB-mfLIvjTmGMrfOYFISNmmp", "2026": "1wgdQsmn-ZEb9gFzAOHQmOV0vQRJM3X80", "2027": "1yfhWsoq1d9wUdGOZWSXgS_-wR3zn6t9f" };
+function driveLinks(o) {
+  const y = String(o.date || "").slice(0, 4), q = qfmt(o.queue);
+  const cari = `https://drive.google.com/drive/search?q=${encodeURIComponent(`"${q}" type:folder`)}`;
+  return `<a href="${cari}" target="_blank" rel="noopener" data-notr>Buka folder ${esc(q)}</a>${DRIVE_YEARS[y] ? ` · <a href="https://drive.google.com/drive/folders/${DRIVE_YEARS[y]}" target="_blank" rel="noopener" data-notr>Folder ${y}</a>` : ""}`;
+}
 const terms = () => fillRules(S.settings.rev).split("\n").map(t => t.replace(/^\s*[•\-*]\s*/, "").trim()).filter(Boolean);
 /* revisions and extra work on the same order:
    minor = free, counts toward the revision limit; major = paid revision; addon = paid addition within the same scope.
