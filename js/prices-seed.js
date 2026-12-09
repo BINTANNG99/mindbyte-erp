@@ -4437,7 +4437,7 @@ window.MB_PRICE_SEED = [
 "code": "",
 "cat": "Ketentuan Umum",
 "group": "Cara menghitung harga",
-"name": "Tambahan kilat = (1 - Sisa waktu / Waktu normal) x 100%, maksimal +100%",
+"name": "Tambahan kilat hanya untuk deadline kurang dari 24 jam = (1 - Sisa jam / 24) x 100%, maksimal +100%. Deadline 24 jam atau lebih tidak kena",
 "price": 0,
 "max": 0,
 "unit": "",
