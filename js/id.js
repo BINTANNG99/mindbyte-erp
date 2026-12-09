@@ -170,6 +170,7 @@ const T = {
   "Order received": "Order diterima", "Down payment received": "DP diterima", "Full payment received": "Pembayaran penuh diterima", "Final payment invoice issued": "Invoice pelunasan dikirim",
   "Final payment received": "Pelunasan diterima", "Files delivered": "File dikirim", "Order closed": "Order ditutup", "Invoice": "Invoice", "Receipt": "Kuitansi", "Customer Documents": "Dokumen Pelanggan",
   "Download PNG": "Unduh PNG", "Download PDF": "Unduh PDF", "Send via WhatsApp": "Kirim lewat WhatsApp", "Copy Message": "Salin Pesan",
+  "A new version is available.": "Versi baru tersedia.", "Update to get the latest changes.": "Perbarui untuk mendapat perubahan terbaru.", "Update Now": "Perbarui Sekarang", "Updating…": "Memperbarui…", "Later": "Nanti",
   "Send to Customer": "Kirim ke Client", "1. Send Message": "1. Kirim Pesan", "2. Send PDF File": "2. Kirim File PDF", "Send PDF": "Kirim PDF", "Share PDF": "Bagikan PDF",
   "Step 1 opens the customer's chat with the message filled in: tap send in WhatsApp. Step 2 shares the PDF: choose WhatsApp, then the same chat.": "Langkah 1 membuka chat client dengan pesan sudah terisi: tekan kirim di WhatsApp. Langkah 2 membagikan PDF: pilih WhatsApp, lalu chat yang sama.",
   "Add the customer's WhatsApp number to send from here.": "Isi nomor WhatsApp client supaya bisa kirim dari sini.",

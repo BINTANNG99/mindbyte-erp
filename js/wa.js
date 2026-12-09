@@ -74,7 +74,7 @@ function waMount(box, ctx) {
       st.edit = false; draw(); toast("Template saved. Every order now uses this wording."); return;
     }
     if (a === "copy") return copyText(text(), "Message copied");
-    if (a === "open") return window.open(waLink(clientPhone(ctx.order), text()), "_blank", "noopener");
+    if (a === "open") return openWa(clientPhone(ctx.order), text());
   };
   draw();
 }

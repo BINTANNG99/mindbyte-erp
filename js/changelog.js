@@ -2,6 +2,11 @@
    the "Update Now" bar on every device lists the entries it does not have yet.
    Keep this file as one JSON array after "=", because the update bar reads it as JSON. */
 window.MB_CHANGELOG = [
+ {"id": "2026-12-09-1", "items": [
+  "Kirim Pesan di Android kini membuka WhatsApp Business (nomor resmi +62 899-3624-999), bukan WhatsApp biasa. Bisa diganti di Pengaturan > Aplikasi WhatsApp di HP ini",
+  "Tombol baru 2. Kirim PNG: kirim gambar invoice (+ halaman QRIS) langsung ke WhatsApp, selain 2. Kirim PDF",
+  "Unduh PNG tetap 2 gambar terpisah, tanpa zip"
+ ]},
  {"id": "2026-12-08-1", "items": [
   "Kirim ke client 2 langkah di halaman order: 1. Kirim Pesan (langsung ke nomor WhatsApp client), 2. Kirim File PDF (lewat menu share HP)",
   "DP di bawah 50%: bisa dicatat sebagai DP sebagian (order tetap Menunggu DP) atau Tetap Kerjakan",

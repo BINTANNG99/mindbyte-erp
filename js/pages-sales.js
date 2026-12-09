@@ -390,8 +390,8 @@ PAGES.order = {
     const docs = panel("Customer Documents", `<div class="seg">${ks.map(k => `<button type="button" data-o="doc" data-k="${k}" aria-pressed="${k === ODOC.kind}">${docLabel(o, k)}</button>`).join("")}</div>
       ${ks.length ? `<div class="nota-frame" id="oFrame"></div>
       <div class="send2"><b>Send to Customer</b>${cu?.phone ? `<span class="hint">WhatsApp ${esc(cu.phone)}</span>` : ""}
-        <div class="row btns"><button class="btn primary" data-o="send1" type="button"${cu?.phone ? "" : " disabled"}>${ic("wa")}1. Send Message</button><button class="btn primary" data-o="send2" type="button">${ic("dl")}2. Send PDF File</button></div>
-        <p class="hint">${cu?.phone ? "Step 1 opens the customer's chat with the message filled in: tap send in WhatsApp. Step 2 shares the PDF: choose WhatsApp, then the same chat." : "Add the customer's WhatsApp number to send from here."}</p></div>
+        <div class="row btns"><button class="btn primary" data-o="send1" type="button"${cu?.phone ? "" : " disabled"}>${ic("wa")}1. Send Message</button></div><div class="row btns"><button class="btn primary" data-o="send2" type="button">${ic("dl")}2. Kirim PDF</button><button class="btn primary" data-o="send3" type="button">${ic("dl")}2. Kirim PNG</button></div>
+        <p class="hint">${cu?.phone ? `Langkah 1 membuka chat client di ${waApp() === "business" ? "WhatsApp Business" : "WhatsApp"} dengan pesan terisi: tekan kirim. Langkah 2 membagikan PDF atau gambar PNG: pilih ikon ${waApp() === "business" ? "WA Business" : "WhatsApp"}, lalu chat yang sama.` : "Add the customer's WhatsApp number to send from here."}</p></div>
       <div class="row btns"><button class="btn" data-o="png" type="button">${ic("dl")}Download PNG</button><button class="btn" data-o="pdf" type="button">${ic("dl")}Download PDF</button><button class="btn" data-o="copy" type="button">${ic("copy")}Copy Message</button></div>
       ${exportPages(o, ODOC.kind).length > 1 ? `<p class="hint"><b>Paid by QRIS:</b> every download includes the QRIS page. PDF = one file with 2 pages, PNG = 2 images. ${QRIS.state === "ok" ? "The QRIS code carries the amount (dynamic QRIS)." : QRIS.state === "loading" ? "Preparing the QRIS code with the amount…" : "The QRIS page shows the static code: the customer types the amount."}</p>` : ""}
 ` : `<p class="hint">No documents for this order.</p>`}`);
@@ -465,15 +465,16 @@ async function orderAction(a, b, id) {
   if (a === "timeline") return timelineSheet(o);
   if (a === "copystage") return copyText(waText(o, stageMsg(o, k)), `Message copied: ${stageLabel(o, k)}`);
   if (a === "setcust") { quickCustomer(o); return; }
-  if (a === "send1") { if (!clientPhone(o)) return toast("This customer has no WhatsApp number"); window.open(waLink(clientPhone(o), waText(o, ODOC.kind)), "_blank", "noopener"); return; }
-  if (a === "png" || a === "pdf" || a === "share" || a === "copy" || a === "send2") {
+  if (a === "send1") { if (!clientPhone(o)) return toast("This customer has no WhatsApp number"); openWa(clientPhone(o), waText(o, ODOC.kind)); return; }
+  if (a === "png" || a === "pdf" || a === "share" || a === "copy" || a === "send2" || a === "send3") {
     if (a === "copy") return copyText(waText(o, ODOC.kind), "Message copied");
     b.disabled = true;
     try {
       if (a === "png") await notaPng(o, ODOC.kind);
       if (a === "pdf") await notaPdf(o, ODOC.kind);
       if (a === "send2") await notaSendFile(o, ODOC.kind);
-      if (a === "share") { const shared = matchMedia("(pointer:coarse)").matches && await notaShare(o, ODOC.kind); if (!shared) window.open(waLink(clientPhone(o), waText(o, ODOC.kind)), "_blank", "noopener"); }
+      if (a === "send3") await notaSendFile(o, ODOC.kind, "png");
+      if (a === "share") { const shared = matchMedia("(pointer:coarse)").matches && await notaShare(o, ODOC.kind); if (!shared) openWa(clientPhone(o), waText(o, ODOC.kind)); }
     } catch (e) { toast(e.message || "Could not create the document"); } finally { b.disabled = false; }
     return;
   }
