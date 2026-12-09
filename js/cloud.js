@@ -50,7 +50,7 @@ const Cloud = {
     this.chain = this.chain.then(async () => {
       try { await fn(); this.state = "live"; this.error = ""; }
       catch (e) {
-        this.state = "error"; this.error = !navigator.onLine ? "Offline. Changes are kept on this device and sent when the connection returns." : e.status === 401 ? (this.cfg.mode === "email" ? "Signed out. Sign in again." : "The access token was rejected (expired or revoked). Enter a new one in Settings.") : e.message || String(e);
+        this.state = "error"; this.error = !navigator.onLine ? "Offline. Changes are kept on this device and sent when the connection returns." : e.status === 401 ? (this.cfg.mode === "email" ? "Sesi berakhir. Silakan masuk lagi." : "The access token was rejected (expired or revoked). Enter a new one in Settings.") : e.message || String(e);
         if (e.status === 401 && this.cfg.mode === "email") Auth.expired();
       }
       updateStoreInfo();
@@ -279,7 +279,7 @@ const Auth = {
   async post(path, body, token) {
     const r = await fetch(AUTH_URL + path, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body || {}) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.message || `Sign-in server error ${r.status}`); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(j.message || `Server login bermasalah (kode ${r.status})`); e.status = r.status; throw e; }
     return j;
   },
   keep(s) {
@@ -333,19 +333,19 @@ const Auth = {
       <h1>MINDBYTE Order System</h1>
       <p class="hint" data-g="intro"></p>
       <label data-g="emailbox"><span>Email</span><input id="g-email" type="email" autocomplete="email" autocapitalize="off" value="${esc(lsGet("mb_auth_email") || "")}"></label>
-      <label data-g="codebox"><span>6-digit code</span><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
-      <label data-g="backbox"><span>Backup code</span><input id="g-back" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="XXXX-XXXX"></label>
+      <label data-g="codebox"><span>Kode 6 angka</span><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
+      <label data-g="backbox"><span>Kode cadangan</span><input id="g-back" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="XXXX-XXXX"></label>
       <button class="btn primary" type="submit" data-g="go"></button>
-      <button class="btn link" type="button" data-g="again">Send a new code</button>
+      <button class="btn link" type="button" data-g="again">Kirim kode baru</button>
       <p class="hint over" data-g="msg" role="alert"></p>
       <div class="gate-alt">
-        ${pk ? `<button class="btn" type="button" data-g="pk">Sign in with a passkey</button>` : ""}
-        <button class="btn link" type="button" data-g="useback">Use a backup code</button>
-        <button class="btn link" type="button" data-g="useemail">Sign in with an email code</button>
+        ${pk ? `<button class="btn" type="button" data-g="pk">Masuk dengan passkey (sidik jari / wajah)</button>` : ""}
+        <button class="btn link" type="button" data-g="useback">Pakai kode cadangan</button>
+        <button class="btn link" type="button" data-g="useemail">Masuk dengan kode email</button>
       </div>
     </form></div>`);
     const g = $("#gate"), f = g.querySelector("form"), q = k => g.querySelector(`[data-g="${k}"]`);
-    const INTRO = { email: "Sign in with a code sent to your email.", code: "Enter the code from the email. It works for 10 minutes. Check the Spam folder if it does not arrive within a minute.", backup: "Enter one of your backup codes. Each code works once." };
+    const INTRO = { email: "Masuk dengan kode yang dikirim ke email Anda.", code: "Masukkan kode dari email. Kode berlaku 10 menit. Cek folder Spam jika belum masuk dalam 1 menit.", backup: "Masukkan salah satu kode cadangan. Setiap kode hanya bisa dipakai 1 kali." };
     let step;
     const say = m => q("msg").textContent = m || "";
     const go = s => {
@@ -353,27 +353,27 @@ const Auth = {
       q("intro").textContent = INTRO[s];
       q("emailbox").hidden = s === "backup"; q("codebox").hidden = s !== "code"; q("backbox").hidden = s !== "backup"; q("again").hidden = s !== "code";
       q("useback").hidden = s === "backup"; q("useemail").hidden = s !== "backup";
-      q("go").textContent = s === "email" ? "Send Code" : "Sign In";
+      q("go").textContent = s === "email" ? "Kirim Kode" : "Masuk";
       const fi = { email: "#g-email", code: "#g-code", backup: "#g-back" }[s]; if (s !== "email") $(fi).value = ""; setTimeout(() => $(fi).focus(), 50);
     };
     const busy = (on, label) => { g.querySelectorAll("button").forEach(b => b.disabled = on); if (label) q("go").textContent = label; };
-    const finish = s => { this.keep(s); g.remove(); done(); if (s.backupLeft !== undefined) setTimeout(() => toast(`Signed in with a backup code. ${plural(s.backupLeft, "code")} left.`), 800); };
-    const net = e => navigator.onLine ? e.message : "No internet connection. Connect and try again.";
+    const finish = s => { this.keep(s); g.remove(); done(); if (s.backupLeft !== undefined) setTimeout(() => toast(`Masuk dengan kode cadangan. Sisa ${s.backupLeft} kode.`), 800); };
+    const net = e => navigator.onLine ? e.message : "Tidak ada koneksi internet. Sambungkan lalu coba lagi.";
     const sendCode = async () => {
-      const email = $("#g-email").value.trim(); if (!email) return say("Enter your email address");
-      say(""); busy(true, "Sending…");
+      const email = $("#g-email").value.trim(); if (!email) return say("Isi alamat email Anda");
+      say(""); busy(true, "Mengirim…");
       try { await this.post("/auth/send", { email }); lsSet("mb_auth_email", email); busy(false); go("code"); }
-      catch (e) { busy(false, step === "code" ? "Sign In" : "Send Code"); say(net(e)); }
+      catch (e) { busy(false, step === "code" ? "Masuk" : "Kirim Kode"); say(net(e)); }
     };
     f.onsubmit = async e => {
       e.preventDefault();
       if (step === "email") return sendCode();
       const backup = step === "backup", v = backup ? $("#g-back").value.trim() : $("#g-code").value.replace(/\D/g, "");
-      if (!backup && v.length !== 6) return say("The code has 6 digits");
-      if (backup && v.replace(/[^a-z0-9]/gi, "").length !== 8) return say("A backup code has 8 letters and numbers, like ABCD-EF23");
-      say(""); busy(true, "Checking…");
+      if (!backup && v.length !== 6) return say("Kode terdiri dari 6 angka");
+      if (backup && v.replace(/[^a-z0-9]/gi, "").length !== 8) return say("Kode cadangan terdiri dari 8 huruf dan angka, contoh ABCD-EF23");
+      say(""); busy(true, "Memeriksa…");
       try { finish(await this.post(backup ? "/auth/backup" : "/auth/verify", backup ? { code: v } : { email: $("#g-email").value.trim(), code: v })); }
-      catch (err) { busy(false, "Sign In"); say(net(err)); }
+      catch (err) { busy(false, "Masuk"); say(net(err)); }
     };
     q("again").onclick = sendCode;
     q("useback").onclick = () => go("backup");
@@ -381,7 +381,7 @@ const Auth = {
     if (pk) q("pk").onclick = async () => {
       say(""); busy(true);
       try { finish(await this.passkeyLogin()); }
-      catch (e) { busy(false, step === "email" ? "Send Code" : "Sign In"); say(e.name === "NotAllowedError" ? "The passkey was cancelled or not found on this device. Try again, or use an email code." : net(e)); }
+      catch (e) { busy(false, step === "email" ? "Kirim Kode" : "Masuk"); say(e.name === "NotAllowedError" ? "Passkey dibatalkan atau tidak ada di perangkat ini. Coba lagi, atau pakai kode email." : net(e)); }
     };
     $("#g-email").oninput = () => { if (step === "code") go("email"); };
     go("email");

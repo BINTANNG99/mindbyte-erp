@@ -732,3 +732,16 @@ table.pnl tr.grand td, table.pnl tr.grand th { font-weight: 700; border-top: 2px
 .send2 { margin-top: var(--s3); border: 1px solid var(--line, #d9dbe0); border-left: 4px solid #1fa855; border-radius: var(--rad); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s2) }
 .send2 > b { font-size: var(--t-small) }
 .send2 .btns .btn { flex: 1 1 0 }
+
+/* Kalkulator Harga, tunda deadline, link Drive (Des 2026) */
+.chk { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; line-height: 1.35; cursor: pointer }
+.chk input { margin-top: 2px; flex: none }
+.kal .lbl { display: block; color: var(--fg-2); margin: 4px 0 2px }
+.kal-svc { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--s3) }
+.kal-svc .sub { display: block }
+.kal .sec-h { margin: var(--s4) 0 var(--s2) }
+#rushHint { margin-top: var(--s2) }
+.chk, .kal .chk { flex-direction: row !important; display: flex !important }
+.chk input[type=checkbox] { width: 18px !important; height: 18px; min-height: 0; padding: 0; flex: none }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chips .btn { width: auto !important; flex: 0 0 auto }
