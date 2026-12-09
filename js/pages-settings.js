@@ -34,6 +34,8 @@ PAGES.settings = {
           </div><p class="hint">Next order number: <b>${qfmt(nextQueue())}</b>. In document numbers, <code>{n}</code> becomes the order number. Changing a format renumbers the documents of every order.</p>`)}
           ${panel("Revisions", `<div class="fg">
             ${field("Maximum Revisions", `<input id="s-revmax" inputmode="numeric" maxlength="2" value="${esc(s.revMax)}">`)}
+            ${field("Pekerja di Dokumen Klien", `<select id="s-wdoc">${sel([["none", "Tidak ditampilkan (disarankan)"], ["code", "Kode saja (mis. HQ-01)"], ["name", "Kode + nama"]], s.workerOnDoc || "none")}</select>`, "full")}
+            ${field("Maks. Order Aktif per Pekerja", `<input id="s-wmax" inputmode="numeric" maxlength="2" value="${esc(s.workerMax || 3)}">`)}
             ${field("Masa Revisi (hari)", `<input id="s-revd" inputmode="decimal" maxlength="4" value="${esc(num(s.revHours / 24, 2))}">`)}
             ${field("Revision Terms (one per line, printed on the Receipt)", `<textarea id="s-rev" rows="6">${esc(s.rev)}</textarea>`, "full")}
           </div><p class="hint"><code>{max}</code>, <code>{days}</code> (hari) dan <code>{hours}</code> (jam) di teks ketentuan diisi dari dua angka di atas, jadi teks dan hitungan masa revisi selalu sama. Panduan Order: masa revisi 3 hari.</p>`)}
@@ -86,7 +88,7 @@ async function saveSettingsForm() {
   try {
     await saveSettings({ business: name, est: $("#s-est").value.trim(), wa: $("#s-wa").value.trim(), nmid: $("#s-nmid").value.trim(), bankName: $("#s-bankname").value.trim(), bankAcct: $("#s-bankacct").value.replace(/[^\d]/g, ""), bankHolder: $("#s-bankholder").value.trim().replace(/\s+/g, " "), payVia: $("#s-payvia").value, ...($("#s-bankname").value.trim() ? { bank: "" } : {}), foot: $("#s-foot").value.trim(),
       lastQueue: toNum($("#s-last").value) || DEF_SETTINGS.lastQueue, dpPct: Math.min(100, toNum($("#s-dp").value)), monthlyTarget: toNum($("#s-target").value), docNo: docNoF,
-      revMax: Math.max(1, toNum($("#s-revmax").value) || 2), revHours: Math.max(1, Math.round((parseFloat(String($("#s-revd").value).replace(",", ".")) || 3) * 24)), rev: $("#s-rev").value.trim(), tpl,
+      revMax: Math.max(1, toNum($("#s-revmax").value) || 2), revHours: Math.max(1, Math.round((parseFloat(String($("#s-revd").value).replace(",", ".")) || 3) * 24)), rev: $("#s-rev").value.trim(), tpl, workerOnDoc: $("#s-wdoc").value, workerMax: Math.max(1, toNum($("#s-wmax").value) || 3),
       sources: lines("#s-sources").length ? lines("#s-sources") : DEF_SETTINGS.sources, expCats: lines("#s-expcats").length ? lines("#s-expcats") : DEF_SETTINGS.expCats });
     audit("Settings saved", "settings"); updateStoreInfo(); refresh(); toast("Settings saved");
   } catch (e) { toast("Could not save settings"); }

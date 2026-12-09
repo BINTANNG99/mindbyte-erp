@@ -176,6 +176,7 @@ function notaHtml(o, k) {
     <div class="n-mid"><div><p class="lbl">Payment Status</p>${status}</div><div class="n-sum">${sm}</div></div>
     ${plan}
     ${o.notes ? `<div class="n-note" lang="id"><p class="lbl">Notes</p><p>${esc(o.notes)}</p></div>` : ""}
+    ${typeof docWorkerText === "function" && docWorkerText(o) ? `<div class="n-note"><p class="lbl">Handled By</p><p>${esc(docWorkerText(o))}</p></div>` : ""}
     ${bottom}
   </div>
   <div class="n-foot"><span>${esc(s.foot || "")}</span><span>${s.wa ? `Admin WhatsApp <span class="m">${esc(s.wa)}</span>` : ""}</span></div></div>`;
