@@ -9,7 +9,8 @@ window.MB_CHANGELOG = [
   "Link Folder Drive di halaman order (folder nomor antrian dan folder tahun)",
   "Masa revisi di Pengaturan kini dalam hari (sesuai Panduan: 3 hari)",
   "Layar login berbahasa Indonesia",
-  "Siap 2027: filter Tahun di daftar order; folder Drive 2027 sudah disiapkan"
+  "Siap 2027: filter Tahun di daftar order; folder Drive 2027 sudah disiapkan",
+  "Order baru: pilih pekerja manual atau Otomatis (pekerja divisi yang sama dengan beban paling sedikit). Nama pekerja tidak tampil di invoice kecuali diaktifkan di Pengaturan"
  ]},
  {"id": "2026-12-09-1", "items": [
   "Kirim Pesan di Android kini membuka WhatsApp Business (nomor resmi +62 899-3624-999), bukan WhatsApp biasa. Bisa diganti di Pengaturan > Aplikasi WhatsApp di HP ini",

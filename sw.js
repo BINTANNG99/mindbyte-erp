@@ -2,10 +2,10 @@
    App files: network first (so updates arrive at once), cached copy when offline.
    The cloud database (GitHub API) and other sites are never cached here. */
 /* BUILD is replaced by tools/publish.sh on every publish, so each release is a new worker the app can offer as an update */
-const CACHE = "mindbyte-app-20261209130000";
+const CACHE = "mindbyte-app-20261209131500";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css",
   "./js/prices-seed.js", "./js/core.js", "./js/ui.js", "./js/select.js", "./js/wa.js", "./js/docs.js", "./js/pages-sales.js", "./js/pages-people.js",
-  "./js/pages-finance.js", "./js/pages-erp.js", "./js/kalkulator.js", "./js/pages-fix.js", "./js/cloud.js", "./js/ai.js", "./js/changelog.js", "./js/pages-settings.js", "./js/xfilter.js", "./js/id.js",
+  "./js/pages-finance.js", "./js/pages-erp.js", "./js/kalkulator.js", "./js/pekerja.js", "./js/pages-fix.js", "./js/cloud.js", "./js/ai.js", "./js/changelog.js", "./js/pages-settings.js", "./js/xfilter.js", "./js/id.js",
   "./aset/ikon-nota.jpg", "./aset/qris-nota.png", "./aset/app/icon-192.png", "./aset/app/icon-512.png"];
 /* a new version waits until the person taps "Update now" in the app (message "skip"); the very first install starts at once */
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });
