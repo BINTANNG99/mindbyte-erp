@@ -161,6 +161,7 @@ function formHtml() {
       </div><datalist id="custList">${S.customers.map(x => `<option value="${esc(x.name)}">${esc(x.phone || "")}</option>`).join("")}</datalist>
       <p class="hint">The name and number are stored once on the customer record, so a change here updates every order of this customer.</p>`)}
       ${panel("Line Items", `<div class="lines" id="items"></div>`, { right: `<button class="btn primary" id="kalBtn" type="button">${ic("calc")}Kalkulator Harga</button><button class="btn" id="pickItem" type="button">${ic("tag")}Price List</button><button class="btn" id="addItem" type="button">${ic("plus")}Add Line</button>` })}
+      ${FORM.mode === "new" ? workerFormPanel() : ""}
       ${panel("Payment", `<div class="fg">
         ${field("Discount (Rp)", `<input id="f-discount" class="money" inputmode="numeric" maxlength="17" placeholder="0" value="${money(o.discount)}">`)}
         ${field("Payment", `<select id="f-paytype">${sel([["dp", `Down payment ${S.settings.dpPct}%`], ["full", "Full payment 100%"], ["custom", "Other down payment %"]], payTypeOf(o.dpPct ?? S.settings.dpPct))}</select>`)}
@@ -263,7 +264,8 @@ function formAfter() {
   $("#abarIn").onclick = e => { const a = e.target.closest("[data-fa]")?.dataset.fa; if (a === "cancel") go(FORM.mode === "edit" ? `order/${FORM.id}` : "orders"); if (a === "save") submitForm(); };
   /* prefill from an estimate */
   if (window.__prefill) { const p = window.__prefill; window.__prefill = null; addLine(p.item); if (p.project && !$("#f-project").value) $("#f-project").value = p.project; if (p.cat) fillBrand(S.prices.find(x => x.id === p.item?.priceId) || { cat: p.cat }); if (p.due) { $("#f-dtype").value = "exact"; $("#f-deadline").value = p.due; syncDue(); } }
-  rushHint(); drawPreview();
+  if ($("#f-worker")) { $("#formCol").addEventListener("change", workerHint); $("#items").addEventListener("input", () => setTimeout(workerHint, 200)); }
+  rushHint(); workerHint(); drawPreview();
 }
 function addLine(it) { const rows = $$("#items .line"), blank = rows.find(r => !r.querySelector(".in-name").value.trim() && !toNum(r.querySelector(".in-price").value)), n = itemRow(it); if (blank) blank.replaceWith(n); else $("#items").append(n); }
 async function submitForm() {
@@ -295,6 +297,9 @@ async function submitForm() {
     } else {
       rec = { ...o, id: uid("o"), customerId: c ? c.id : null, createdAt: now, revs: [], log: [] };
       if (arch) { rec.createdAt = rec.hist.menunggu_dp || now; } else { rec.status = "menunggu_dp"; rec.hist = { menunggu_dp: now }; }
+      const asg = mode === "new" ? workerForNew(rec) : null;
+      if (asg) { rec.assign = asg; rec.log = [{ at: now, text: `Pekerja: ${workerLabel(workerById(asg.workerId))}${$("#f-worker").value === "auto" ? " (otomatis)" : ""}${asg.fee ? `, fee ${rp(asg.fee)}` : ""}` }]; }
+      else if (mode === "new" && $("#f-worker")?.value === "auto") toast("Belum ada pekerja yang ready; order disimpan tanpa pekerja");
       rec = await saveOrder(rec, arch ? "Past order recorded" : "Order created, down payment invoice issued");
       toast(arch ? "Past order recorded" : "Order saved. Send the Down Payment Invoice to the customer.");
     }
