@@ -132,9 +132,9 @@ PAGES.prices = {
     const tabel = PR.view === "tabel";
     return page("Harga", "Daftar Harga", `<span id="prCount"></span>`, `<button class="btn primary" data-a="add" type="button">${ic("plus")}Tambah Layanan</button><button class="btn" data-a="more" type="button">Lainnya</button>`, `
       ${panel(null, `<div class="toolbar"><input id="prQ" type="search" placeholder="Cari kode atau nama layanan" value="${esc(PR.q)}"></div>
-        <div class="pc-chips" role="tablist">${[["", "Semua"], ...cs.map(c => [c, catShort(c)])].map(([v, l]) => `<button class="pc-chip b-${v ? brandKey(v) : "all"}${PR.cat === v ? " on" : ""}" data-cat="${esc(v)}" type="button">${esc(l)}</button>`).join("")}</div>
-        <div class="seg inline pc-view"><button type="button" data-view="kartu" aria-pressed="${!tabel}">Tampilan kartu</button><button type="button" data-view="tabel" aria-pressed="${tabel}">Tabel (edit cepat)</button></div>`)}
-      <div id="prCards" class="pc-list"${tabel ? " hidden" : ""}></div>
+        <div class="hl-chips" role="tablist">${[["", "Semua"], ...cs.map(c => [c, catShort(c)])].map(([v, l]) => `<button class="hl-chip b-${v ? brandKey(v) : "all"}${PR.cat === v ? " on" : ""}" data-cat="${esc(v)}" type="button">${esc(l)}</button>`).join("")}</div>
+        <div class="seg inline hl-view"><button type="button" data-view="kartu" aria-pressed="${!tabel}">Tampilan kartu</button><button type="button" data-view="tabel" aria-pressed="${tabel}">Tabel (edit cepat)</button></div>`)}
+      <div id="prCards" class="hl-list"${tabel ? " hidden" : ""}></div>
       <div id="prTable"${tabel ? "" : " hidden"}>${panel(null, `
         <div class="tw pe-wrap"><table class="dt pe"><colgroup><col class="c-mv"><col class="c-cat"><col class="c-grp"><col class="c-name"><col class="c-mn"><col class="c-mn"><col class="c-unit"><col class="c-note"><col class="c-act"></colgroup>
           <thead><tr><th></th><th>Category</th><th>Group</th><th>Service</th><th class="r">From (Rp)</th><th class="r">To (Rp)</th><th>Unit</th><th>Note</th><th></th></tr></thead><tbody id="prRows"></tbody></table></div>
@@ -165,14 +165,14 @@ PAGES.prices = {
     const visible = () => { const q = PR.q.toLowerCase().trim(); return ordered().filter(p => (!PR.cat || p.cat === PR.cat) && (!q || [p.code, p.name, p.group, p.cat, p.note].join(" ").toLowerCase().includes(q))); };
     const card = p => {
       const i = priceInfo(p), b = brandKey(p.cat), n = use.get(p.id);
-      if (!p.code && i.pct) return `<button class="pc-row" data-pid="${esc(p.id)}" type="button"><span class="pc-pct b-${b}">${esc((i.pct.match(/^\+\d+%/) || [i.pct])[0])}</span><span>${esc(p.name)}<small> ${esc(i.pct.replace(/^\+\d+%\s*/, ""))}</small></span></button>`;
-      if (!p.code && !p.price) return `<button class="pc-row pc-rule" data-pid="${esc(p.id)}" type="button"><span>${esc(p.name)}${p.note ? `<small> ${esc(p.note)}</small>` : ""}</span></button>`;
-      const price = i.tiers.length ? `<div class="pc-tiers">${i.tiers.map(t => `<span class="pc-t${t.base ? " on" : ""}"><small>${esc(t.label)}</small><b>${rpS(t.price)}</b></span>`).join("")}</div>`
-        : `<div class="pc-price"><b>${p.price ? rpS(p.price) + (p.max > p.price ? " – " + rpS(p.max) : "") : esc(i.formula || "Harga khusus")}</b>${i.baseLabel ? `<small>${esc(i.baseLabel)}</small>` : ""}</div>`;
-      return `<button class="pc-card" data-pid="${esc(p.id)}" type="button">
-        <div class="pc-top">${p.code ? `<span class="pc-code b-${b}">${esc(p.code)}</span>` : ""}${p.unit ? `<span class="pc-unit">per ${esc(p.unit)}</span>` : ""}${i.time ? `<span class="pc-time">${esc(i.time)}</span>` : ""}</div>
-        <div class="pc-name">${esc(p.name)}</div>${price}
-        ${i.includes ? `<div class="pc-inc">${esc(i.includes)}</div>` : ""}${i.rest ? `<div class="pc-inc">${esc(i.rest)}</div>` : ""}${n ? `<div class="sub">Dipakai di ${n} order</div>` : ""}</button>`;
+      if (!p.code && i.pct) return `<button class="hl-row" data-pid="${esc(p.id)}" type="button"><span class="hl-pct b-${b}">${esc((i.pct.match(/^\+\d+%/) || [i.pct])[0])}</span><span>${esc(p.name)}<small> ${esc(i.pct.replace(/^\+\d+%\s*/, ""))}</small></span></button>`;
+      if (!p.code && !p.price) return `<button class="hl-row hl-rule" data-pid="${esc(p.id)}" type="button"><span>${esc(p.name)}${p.note ? `<small> ${esc(p.note)}</small>` : ""}</span></button>`;
+      const price = i.tiers.length ? `<div class="hl-tiers">${i.tiers.map(t => `<span class="hl-t${t.base ? " on" : ""}"><small>${esc(t.label)}</small><b>${rpS(t.price)}</b></span>`).join("")}</div>`
+        : `<div class="hl-price"><b>${p.price ? rpS(p.price) + (p.max > p.price ? " – " + rpS(p.max) : "") : esc(i.formula || "Harga khusus")}</b>${i.baseLabel ? `<small>${esc(i.baseLabel)}</small>` : ""}</div>`;
+      return `<button class="hl-card" data-pid="${esc(p.id)}" type="button">
+        <div class="hl-top">${p.code ? `<span class="hl-code b-${b}">${esc(p.code)}</span>` : ""}${p.unit ? `<span class="hl-unit">per ${esc(p.unit)}</span>` : ""}${i.time ? `<span class="hl-time">${esc(i.time)}</span>` : ""}</div>
+        <div class="hl-name">${esc(p.name)}</div>${price}
+        ${i.includes ? `<div class="hl-inc">${esc(i.includes)}</div>` : ""}${i.rest ? `<div class="hl-inc">${esc(i.rest)}</div>` : ""}${n ? `<div class="sub">Dipakai di ${n} order</div>` : ""}</button>`;
     };
     const drawCards = () => {
       const L0 = visible(), q = PR.q.trim(), ci = new Map(), gi = new Map();
@@ -180,9 +180,9 @@ PAGES.prices = {
       const L = L0.map((p, i) => [p, i]).sort((a, b) => ci.get(a[0].cat) - ci.get(b[0].cat) || gi.get(a[0].cat + "|" + (a[0].group || "")) - gi.get(b[0].cat + "|" + (b[0].group || "")) || a[1] - b[1]).map(x => x[0]);
       let html = "", cat = null, grp = null, buf = [];
       const flush = () => { if (grp === null) return; const k = cat + "|" + grp, open = q || PR.open[k];
-        html += `<details class="pc-grp" data-k="${esc(k)}"${open ? " open" : ""}><summary><span>${esc(grp || "Lainnya")}</span><span class="pc-n">${buf.length}</span></summary><div class="pc-items">${buf.join("")}</div></details>`; buf = []; };
+        html += `<details class="hl-grp" data-k="${esc(k)}"${open ? " open" : ""}><summary><span>${esc(grp || "Lainnya")}</span><span class="hl-n">${buf.length}</span></summary><div class="hl-items">${buf.join("")}</div></details>`; buf = []; };
       L.forEach(p => {
-        if (p.cat !== cat) { flush(); grp = null; cat = p.cat; html += `<h3 class="pc-cat b-${brandKey(cat)}">${esc(catShort(cat))}<small>${esc((cat.match(/\((.+)\)/) || [])[1] || "")}</small></h3>`; }
+        if (p.cat !== cat) { flush(); grp = null; cat = p.cat; html += `<h3 class="hl-cat b-${brandKey(cat)}">${esc(catShort(cat))}<small>${esc((cat.match(/\((.+)\)/) || [])[1] || "")}</small></h3>`; }
         if ((p.group || "") !== grp) { flush(); grp = p.group || ""; }
         buf.push(card(p));
       }); flush();
@@ -219,7 +219,7 @@ PAGES.prices = {
       const sort = prev ? (next ? ((prev.sort || 0) + (next.sort || 0)) / 2 : (prev.sort || 0) + 1) : 1;
       const rec = { id: uid("p"), cat: cat || "New category", group: patch.group ?? after?.group ?? "", code: "", name: patch.name || "Layanan baru", price: 0, max: 0, unit: patch.unit ?? after?.unit ?? "", note: "", sort, createdAt: Date.now(), updatedAt: Date.now() };
       await Store.put("prices", rec); audit(`Service ${rec.name} added to ${rec.cat}`, "prices");
-      if (PR.cat && PR.cat !== rec.cat) { PR.cat = ""; document.querySelectorAll(".pc-chip").forEach(c => c.classList.toggle("on", !c.dataset.cat)); }
+      if (PR.cat && PR.cat !== rec.cat) { PR.cat = ""; document.querySelectorAll(".hl-chip").forEach(c => c.classList.toggle("on", !c.dataset.cat)); }
       if (PR.view !== "tabel") { drawCards(); return openEdit(rec); }
       draw(); const inp = $(`tr[data-pid="${rec.id}"] .pe-name`); if (inp) { inp.scrollIntoView({ block: "center" }); inp.focus(); inp.select(); }
     };
@@ -242,7 +242,7 @@ PAGES.prices = {
     const redraw = () => PR.view === "tabel" ? draw() : drawCards();
     redraw();
     $("#prQ").oninput = e => { PR.q = e.target.value; redraw(); };
-    $("#prCards").addEventListener("toggle", e => { const d = e.target; if (d.matches?.(".pc-grp") && !PR.q.trim()) PR.open[d.dataset.k] = d.open; }, true);
+    $("#prCards").addEventListener("toggle", e => { const d = e.target; if (d.matches?.(".hl-grp") && !PR.q.trim()) PR.open[d.dataset.k] = d.open; }, true);
     const rows = $("#prRows");
     rows.addEventListener("change", e => { if (e.target.matches(".pe-in")) save(e.target); });
     rows.addEventListener("keydown", e => {
@@ -252,7 +252,7 @@ PAGES.prices = {
     });
     $("#main").onclick = async e => {
       const chip = e.target.closest("[data-cat]");
-      if (chip) { PR.cat = chip.dataset.cat; document.querySelectorAll(".pc-chip").forEach(c => c.classList.toggle("on", c === chip)); return redraw(); }
+      if (chip) { PR.cat = chip.dataset.cat; document.querySelectorAll(".hl-chip").forEach(c => c.classList.toggle("on", c === chip)); return redraw(); }
       const vw = e.target.closest("[data-view]");
       if (vw) { PR.view = vw.dataset.view; document.querySelectorAll("[data-view]").forEach(c => c.setAttribute("aria-pressed", c === vw)); $("#prCards").hidden = PR.view === "tabel"; $("#prTable").hidden = PR.view !== "tabel"; return redraw(); }
       const cd = e.target.closest("#prCards [data-pid]");
@@ -275,10 +275,10 @@ PAGES.prices = {
     };
     const act = a => {
       if (a === "add") return addRow(null);
-      if (a === "cat") return openSheet("Add Category", `<div class="fg">${field("Category Name", `<input id="pc-name" placeholder="e.g. Jasa Desain">`, "full")}${field("First Service", `<input id="pc-svc" placeholder="e.g. Desain logo">`, "full")}</div>
+      if (a === "cat") return openSheet("Add Category", `<div class="fg">${field("Category Name", `<input id="hl-name" placeholder="e.g. Jasa Desain">`, "full")}${field("First Service", `<input id="hl-svc" placeholder="e.g. Desain logo">`, "full")}</div>
         <div class="row btns"><button class="btn primary" data-a="ok" type="button">Add</button><button class="btn" data-close type="button">Cancel</button></div>`, async ev => {
           if (ev.target.closest("[data-a]")?.dataset.a !== "ok") return;
-          const cat = $("#pc-name").value.trim(), svc = $("#pc-svc").value.trim(); if (!cat) return toast("Category name is required");
+          const cat = $("#hl-name").value.trim(), svc = $("#hl-svc").value.trim(); if (!cat) return toast("Category name is required");
           if (priceCats().some(c => c.toLowerCase() === cat.toLowerCase())) return toast("This category already exists");
           closeSheet(); const L = ordered(); await addRow(L[L.length - 1] || null, { cat, group: "", unit: "", name: svc || "New service" });
         });

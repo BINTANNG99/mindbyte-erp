@@ -92,7 +92,7 @@ PAGES.orders = {
         <input id="olQ" type="search" placeholder="Search order number, customer, job, notes" value="${esc(OL.q)}">
         <select id="olSt">${sel(OL_STATUS, OL.st)}</select>
         <select id="olCat">${sel([["", "All categories"], ["-", "Uncategorised"], ...orderCats()], OL.cat)}</select>
-        <select id="olMonth">${sel([["", "Any month"], ...months.map(m => [m, monthLabel(m)])], OL.month)}</select>
+        <select id="olMonth">${sel([["", "Any month"], ...[...new Set(months.map(m => m.slice(0, 4)))].map(y => [y, `Tahun ${y}`]), ...months.map(m => [m, monthLabel(m)])], OL.month)}</select>
         <select id="olPay">${sel([["", "Any payment"], ["dp", "Down payment"], ["full", "Paid upfront"]], OL.pay)}</select>
       </div><div class="tw"><table class="dt"><thead><tr>${th("queue", "No.")}${th("customer", "Job / Customer")}<th class="wide">Status</th>${th("due", "Due", "wide")}${th("total", "Total", "r wide")}${th("owed", "Balance", "r")}</tr></thead><tbody id="olRows"></tbody></table></div><div id="olMore"></div>`, { flush: true }));
   },
@@ -153,14 +153,15 @@ function formHtml() {
         ${field("Due Date Type", `<select id="f-dtype">${sel([["exact", "Exact date and time"], ["est", "Estimated date"], ["range", "Estimated range"]], t)}</select>`)}
         <label id="w-exact"><span>Due Date</span><input id="f-deadline" type="datetime-local" value="${t === "exact" ? esc(o.deadline || "") : ""}"></label>
         <div id="w-est" class="dd2"><label id="w-from"><span>From</span><input id="f-dfrom" type="date" value="${esc(o.deadlineFrom || "")}"></label><label><span id="l-dto">Estimated Date</span><input id="f-dto" type="date" value="${t === "exact" ? "" : esc((o.deadline || "").slice(0, 10))}"></label></div>
-      </div>${FORM.mode === "edit" && docsOf(o).length ? `<p class="hint">Changing the order number also changes the numbers on every document of this order (${docsOf(o).map(k => docNo(o, k)).join(", ")}).</p>` : ""}`)}
+      </div><div class="note warn" id="rushHint" hidden></div>${FORM.mode === "edit" && docsOf(o).length ? `<p class="hint">Changing the order number also changes the numbers on every document of this order (${docsOf(o).map(k => docNo(o, k)).join(", ")}).</p>` : ""}`)}
       ${timeline}
       ${panel("Customer", `<div class="fg">
         ${field("Customer Name", `<input id="f-client" list="custList" autocomplete="off" value="${esc(c?.name || "")}" placeholder="Type to find or add a customer"><span class="cust-hint" id="custHint"></span>`)}
         ${field("WhatsApp Number", `<input id="f-phone" inputmode="tel" value="${esc(c?.phone || "")}" placeholder="08xx">`)}
       </div><datalist id="custList">${S.customers.map(x => `<option value="${esc(x.name)}">${esc(x.phone || "")}</option>`).join("")}</datalist>
       <p class="hint">The name and number are stored once on the customer record, so a change here updates every order of this customer.</p>`)}
-      ${panel("Line Items", `<div class="lines" id="items"></div>`, { right: `<button class="btn" id="pickItem" type="button">${ic("tag")}Price List</button><button class="btn" id="addItem" type="button">${ic("plus")}Add Line</button>` })}
+      ${panel("Line Items", `<div class="lines" id="items"></div>`, { right: `<button class="btn primary" id="kalBtn" type="button">${ic("calc")}Kalkulator Harga</button><button class="btn" id="pickItem" type="button">${ic("tag")}Price List</button><button class="btn" id="addItem" type="button">${ic("plus")}Add Line</button>` })}
+      ${FORM.mode === "new" ? workerFormPanel() : ""}
       ${panel("Payment", `<div class="fg">
         ${field("Discount (Rp)", `<input id="f-discount" class="money" inputmode="numeric" maxlength="17" placeholder="0" value="${money(o.discount)}">`)}
         ${field("Payment", `<select id="f-paytype">${sel([["dp", `Down payment ${S.settings.dpPct}%`], ["full", "Full payment 100%"], ["custom", "Other down payment %"]], payTypeOf(o.dpPct ?? S.settings.dpPct))}</select>`)}
@@ -251,17 +252,20 @@ function formAfter() {
   syncDue(); renderArch(); custHint();
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(drawPreview, 120); };
   $("#formCol").addEventListener("input", later);
-  $("#formCol").addEventListener("change", e => { if (e.target.id === "f-dtype") syncDue(); if (e.target.id === "a-type" || e.target.id === "a-status") renderArch(); later(); });
+  $("#formCol").addEventListener("change", e => { if (e.target.id === "f-dtype") syncDue(); if (/^f-(dtype|deadline|dto)$/.test(e.target.id)) rushHint(); if (e.target.id === "a-type" || e.target.id === "a-status") renderArch(); later(); });
   $("#f-client").addEventListener("input", () => { custHint(); const c = S.customers.find(x => normName(x.name) === normName($("#f-client").value)); if (c && !$("#f-phone").value) $("#f-phone").value = c.phone || ""; });
   $("#f-queue").addEventListener("blur", e => { const n = toNum(e.target.value); e.target.value = n ? qfmt(n) : ""; });
   box.addEventListener("click", e => { if (e.target.closest("[data-rm]")) { e.target.closest(".line").remove(); if (!box.children.length) box.append(itemRow()); later(); } });
+  $("#kalBtn").onclick = openKalkulator;
+  $("#formCol").addEventListener("click", e => { if (e.target.closest("[data-kal]")) openKalkulator(); });
   $("#addItem").onclick = () => { box.append(itemRow()); box.lastElementChild.querySelector(".in-name").focus(); later(); };
   $("#pickItem").onclick = () => pickPrice(p => { addLine({ name: p.name + (p.unit ? ` (per ${p.unit})` : ""), qty: 1, price: p.price, priceId: p.id }); fillBrand(p); later(); });
   $("#pvDocs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { pvKind = b.dataset.k; drawPreview(); } };
   $("#abarIn").onclick = e => { const a = e.target.closest("[data-fa]")?.dataset.fa; if (a === "cancel") go(FORM.mode === "edit" ? `order/${FORM.id}` : "orders"); if (a === "save") submitForm(); };
   /* prefill from an estimate */
   if (window.__prefill) { const p = window.__prefill; window.__prefill = null; addLine(p.item); if (p.project && !$("#f-project").value) $("#f-project").value = p.project; if (p.cat) fillBrand(S.prices.find(x => x.id === p.item?.priceId) || { cat: p.cat }); if (p.due) { $("#f-dtype").value = "exact"; $("#f-deadline").value = p.due; syncDue(); } }
-  drawPreview();
+  if ($("#f-worker")) { $("#formCol").addEventListener("change", workerHint); $("#items").addEventListener("input", () => setTimeout(workerHint, 200)); }
+  rushHint(); workerHint(); drawPreview();
 }
 function addLine(it) { const rows = $$("#items .line"), blank = rows.find(r => !r.querySelector(".in-name").value.trim() && !toNum(r.querySelector(".in-price").value)), n = itemRow(it); if (blank) blank.replaceWith(n); else $("#items").append(n); }
 async function submitForm() {
@@ -293,6 +297,9 @@ async function submitForm() {
     } else {
       rec = { ...o, id: uid("o"), customerId: c ? c.id : null, createdAt: now, revs: [], log: [] };
       if (arch) { rec.createdAt = rec.hist.menunggu_dp || now; } else { rec.status = "menunggu_dp"; rec.hist = { menunggu_dp: now }; }
+      const asg = mode === "new" ? workerForNew(rec) : null;
+      if (asg) { rec.assign = asg; rec.log = [{ at: now, text: `Pekerja: ${workerLabel(workerById(asg.workerId))}${$("#f-worker").value === "auto" ? " (otomatis)" : ""}${asg.fee ? `, fee ${rp(asg.fee)}` : ""}` }]; }
+      else if (mode === "new" && $("#f-worker")?.value === "auto") toast("Belum ada pekerja yang ready; order disimpan tanpa pekerja");
       rec = await saveOrder(rec, arch ? "Past order recorded" : "Order created, down payment invoice issued");
       toast(arch ? "Past order recorded" : "Order saved. Send the Down Payment Invoice to the customer.");
     }
@@ -318,10 +325,10 @@ function describeEdit(a, b) {
   if (JSON.stringify(a.hist) !== JSON.stringify(b.hist)) ch.push("timeline");
   return ch.length ? "Edited: " + ch.join(", ") : "Saved without changes";
 }
-function pickPrice(onPick) {
+function pickPrice(onPick, okMsg = "Line added from the price list") {
   const draw = q => { q = q.toLowerCase().trim(); const L = [...S.prices].sort((a, b) => a.sort - b.sort).filter(p => !q || [p.code, p.name, p.cat, p.group].join(" ").toLowerCase().includes(q));
     let lastCat = ""; $("#pkList").innerHTML = L.map(p => { const h = p.cat !== lastCat ? `<div class="msec">${esc(p.cat)}</div>` : ""; lastCat = p.cat; return h + `<a data-pick="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${esc(p.group || p.note || "")}</small></span><span class="pr">${priceTxt(p)}</span></a>`; }).join("") || `<p class="empty">No matching services.</p>`; };
-  openSheet("Pick from Price List", `<input id="pkQ" placeholder="Search services" autocomplete="off"><nav class="mlist pick" id="pkList"></nav>`, e => { const a = e.target.closest("[data-pick]"); if (!a) return; const p = S.prices.find(x => x.id === a.dataset.pick); if (p) { onPick(p); closeSheet(); toast("Line added from the price list"); } });
+  openSheet("Pick from Price List", `<input id="pkQ" placeholder="Search services" autocomplete="off"><nav class="mlist pick" id="pkList"></nav>`, e => { const a = e.target.closest("[data-pick]"); if (!a) return; const p = S.prices.find(x => x.id === a.dataset.pick); if (p) { onPick(p); closeSheet(); toast(okMsg); } });
   draw(""); $("#pkQ").oninput = e => draw(e.target.value);
 }
 
@@ -349,7 +356,10 @@ PAGES.order = {
     const nextBtn = fullPick ? `<p class="hint"><b>Paid in full.</b> Set the stage of the work:</p><div class="seg">${FULL_STAGES.map(([s, l]) => `<button type="button" data-o="setst" data-k="${s}" aria-pressed="${workOf(o) === s}">${l}</button>`).join("")}</div>`
       : actOf(o) ? `<button class="btn primary" data-o="next" type="button">${actOf(o)}</button>` : "";
     const fullBtn = o.status === "menunggu_dp" ? `<button class="btn" data-o="full" type="button">Confirm Full Payment Received</button><button class="btn" data-o="instant" type="button">Lunas &amp; Langsung Selesai</button>` : "";
-    const status = panel("Status", `<ol class="steps">${steps}</ol>${note ? `<div class="note${isLate(o) ? " warn" : ""}">${note}</div>` : ""}${nextBtn || fullBtn ? `<div class="stack-s">${nextBtn}${fullBtn}</div>` : ""}`,
+    const canPost = !batal && o.status !== "selesai" && (idx(o.status) < idx("lunas") || o.work === "progress");
+    const postBtn = canPost ? `<button class="btn" data-o="postpone" type="button">${ic("cal")}${o.deadline ? "Tunda Deadline" : "Atur Deadline"}</button>` : "";
+    const postInfo = (o.postpones || []).length ? `<p class="hint">Deadline sudah ditunda ${o.postpones.length}x. Deadline awal: ${esc(fmtDateTime(fromLocal(o.postpones[0].from)))}.</p>` : "";
+    const status = panel("Status", `<ol class="steps">${steps}</ol>${note ? `<div class="note${isLate(o) ? " warn" : ""}">${note}</div>` : ""}${postInfo}${nextBtn || fullBtn || postBtn ? `<div class="stack-s">${nextBtn}${fullBtn}${postBtn ? `<div class="row btns">${postBtn}</div>` : ""}</div>` : ""}`,
       { right: `<button class="ib" data-o="undo" type="button" title="Undo last change" aria-label="Undo" ${h && h.u.length ? "" : "disabled"}>${ic("undo")}</button><button class="ib" data-o="redo" type="button" title="Redo" aria-label="Redo" ${h && h.r.length ? "" : "disabled"}>${ic("redo")}</button><button class="ib" data-o="timeline" type="button" title="Edit timeline" aria-label="Edit timeline">${ic("edit")}</button>` });
     const summary = panel("Summary", `<dl class="kv">
       <dt>Customer</dt><dd>${cu ? `<a href="#/customer/${esc(cu.id)}">${esc(cu.name)}</a>` : `<button class="linkbtn" data-o="setcust" type="button">Add customer</button>`}</dd>
@@ -357,6 +367,7 @@ PAGES.order = {
       <dt>Order Date</dt><dd>${fmtDate(o.date)}</dd><dt>Due Date</dt><dd class="${isLate(o) ? "due" : ""}">${dueText(o)}</dd>
       <dt>Category</dt><dd>${esc(o.cat || "-")}</dd><dt>Brand</dt><dd>${esc(BRANDS[brandOf(o)]?.handle || BRANDS[brandOf(o)]?.label || "-")}</dd><dt>Source</dt><dd>${esc(o.source || "-")}</dd>
       <dt>Payment Method</dt><dd>${esc(PAY_VIA[payViaOf(o)])}</dd>
+      ${o.queue ? `<dt>Folder Drive</dt><dd>${driveLinks(o)}</dd>` : ""}
       <div class="sep"></div>
       <dt>${extrasOf(o).length ? "Original Order" : "Total"}</dt><dd>${o.noAmount ? "Not recorded" : rp(c.total)}</dd>
       ${extrasOf(o).length ? `<dt>Revisions &amp; Add-ons (${extrasOf(o).length})</dt><dd>${rp(extraTotal(o))}</dd><dt>Grand Total</dt><dd><b>${rp(grandTotal(o))}</b></dd>` : ""}
@@ -454,7 +465,7 @@ async function orderAction(a, b, id) {
     /* moving forward fills the dates of any stage skipped on the way */
     if (idx(n.status) > idx(o.status)) flowOf(o).filter(s => idx(s) > idx(o.status) && idx(s) < idx(n.status)).forEach(s => { n.hist[s] = n.hist[s] || Date.now(); });
     ODOC.kind = "kw"; return commit(o, n, `Status: ${FULL_STAGES.find(([s]) => s === k)[1]}`); }
-  if (a === "next" && o.fullPay && o.status === "dikerjakan" && !await confirmSheet("Deliver files", `Have the finished files of order ${qfmt(o.queue)} been sent to the customer? The order moves to the revision period (${S.settings.revHours} hours) and can then be closed. While the work is still going on, keep the order In Progress.`, "Files Delivered")) return;
+  if (a === "next" && o.fullPay && o.status === "dikerjakan" && !await confirmSheet("Deliver files", `Have the finished files of order ${qfmt(o.queue)} been sent to the customer? The order moves to the revision period (${revPeriodText()}) and can then be closed. While the work is still going on, keep the order In Progress.`, "Files Delivered")) return;
   if (a === "next") { const n = nextOf(o); if (!n) return; b.disabled = true; const nx = withStatus(o, n); ODOC.kind = stageDoc(nx, n); return commit(o, nx, n === "selesai" ? "Order closed" : `Status: ${ST[n].label}`); }
   if (a === "full") { b.disabled = true; ODOC.kind = "kw"; return commit(o, withStatus(o, "dikerjakan", { fullPay: true }), "Full payment recorded"); }
   if (a === "back") { const p = prevOf(o); if (await confirmSheet("Revert status", `Revert the status to "${ST[p].label}"? The date of the current stage will be removed from the timeline.`, "Revert")) commit(o, withStatus(o, p), "Status reverted", `Status reverted to ${ST[p].label}`); return; }
@@ -463,6 +474,7 @@ async function orderAction(a, b, id) {
   if (a === "del") { if (await confirmSheet("Delete order", `Permanently delete order ${qfmt(o.queue)} (${esc(o.project)})? Linked costs stay in Expenses without an order.`, "Delete", true)) { await deleteOrder(id); toast("Order deleted"); go("orders"); } return; }
   if (a === "dupl") { window.__dupl = o; go("new"); return; }
   if (a === "timeline") return timelineSheet(o);
+  if (a === "postpone") return postponeSheet(o);
   if (a === "copystage") return copyText(waText(o, stageMsg(o, k)), `Message copied: ${stageLabel(o, k)}`);
   if (a === "setcust") { quickCustomer(o); return; }
   if (a === "send1") { if (!clientPhone(o)) return toast("This customer has no WhatsApp number"); openWa(clientPhone(o), waText(o, ODOC.kind)); return; }
@@ -546,6 +558,24 @@ function plSheet(o) {
     $("#plInfo").innerHTML = (got ? `Cicilan sebelumnya ${rp(got)}. ` : "") + `Sisa tagihan ${rp(due)}. ` + (a > due ? `<b>Lebih bayar ${rp(a - due)}</b> dicatat untuk dikembalikan atau jadi saldo.`
       : short ? `Kurang <b>${rp(due - a)}</b>. Catat sebagai cicilan (order tetap menunggu sisa), atau ikhlaskan sisa (mis. potongan admin bank).` : "Pas, order lunas."); };
   $("#plAmt").oninput = info; info();
+}
+/* tunda / atur deadline: deadline lama disimpan di o.postpones, jadi riwayat dan "tepat waktu" tetap bisa dilacak */
+function postponeSheet(o) {
+  const cur = o.deadline ? (o.dueType === "exact" ? o.deadline : String(o.deadline).slice(0, 10) + "T23:59") : "";
+  const plus = h => toLocal((cur ? fromLocal(cur) : Date.now()) + h * 3600e3);
+  openSheet(o.deadline ? `Tunda Deadline ${qfmt(o.queue)}` : `Atur Deadline ${qfmt(o.queue)}`, `<div class="fg">
+    ${o.deadline ? `<p class="hint full">Deadline sekarang: <b>${esc(dueText(o))}</b></p>` : ""}
+    <div class="chips full">${[[12, "+12 jam"], [24, "+1 hari"], [48, "+2 hari"], [72, "+3 hari"], [168, "+1 minggu"]].map(([h, l]) => `<button class="btn sm" data-a="plus" data-h="${h}" type="button">${l}</button>`).join("")}</div>
+    ${field("Deadline Baru", `<input id="ppTo" type="datetime-local" value="${esc(plus(24))}">`, "full")}
+    ${field("Alasan", `<input id="ppWhy" placeholder="mis. klien telat kirim data / minta tambahan">`, "full")}
+  </div><div class="row btns"><button class="btn primary" data-a="ok" type="button">Simpan Deadline</button><button class="btn" data-close type="button">Batal</button></div>`, e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    if (b.dataset.a === "plus") { $("#ppTo").value = plus(toNum(b.dataset.h)); return; }
+    const to = $("#ppTo").value; if (!to) return toast("Isi deadline baru");
+    const why = $("#ppWhy").value.trim(), n = { ...o, dueType: "exact", deadline: to, deadlineFrom: "" };
+    if (cur) n.postpones = [...(o.postpones || []), { at: Date.now(), from: cur, to, reason: why }];
+    closeSheet(); commit(o, n, o.deadline ? "Deadline ditunda" : "Deadline diatur", `${o.deadline ? "Deadline ditunda" : "Deadline diatur"}: ${cur ? fmtDateTime(fromLocal(cur)) + " → " : ""}${fmtDateTime(fromLocal(to))}${why ? ` (${why})` : ""}`);
+  });
 }
 function cancelSheet(o, editing) {
   const paid = effIdx(o) >= idx("dikerjakan"), cc = o.cancel || {};

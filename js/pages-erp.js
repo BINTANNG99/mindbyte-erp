@@ -109,13 +109,14 @@ function assignSheet(o) {
   const a = o.assign || {}, ws = S.workers.filter(w => w.active !== false || w.id === a.workerId);
   if (!S.workers.length) { toast("Add a worker first"); editWorker(null); return; }
   openSheet(`Assign · Order ${qfmt(o.queue)}`, `<div class="fg">
-    ${field("Worker", `<select id="as-w">${sel([["", "Nobody"], ...ws.map(w => [w.id, w.name])], a.workerId || "")}</select>`, "full")}
+    ${field("Worker", `<select id="as-w">${sel([["", "Nobody"], ["auto", "Otomatis (yang ready)"], ...ws.sort(workerSort).map(w => [w.id, `${workerLabel(w)} · ${workerLoad(w)} aktif`])], a.workerId || "")}</select>`, "full")}
     ${field("Agreed Fee (Rp)", `<input id="as-fee" class="money" inputmode="numeric" value="${money(a.fee)}" placeholder="0">`)}
     ${field("Order Total", `<input value="${rp(grandTotal(o))}" readonly>`)}</div>
     ${feePaid(o) ? `<p class="hint">The fee is already paid. To change it, delete the payment in Expenses first.</p>` : ""}
     <div class="row btns"><button class="btn primary" data-a="ok" type="button">Save</button><button class="btn" data-close type="button">Cancel</button></div>`, async e => {
     if (e.target.closest("[data-a]")?.dataset.a !== "ok") return;
-    const wid = $("#as-w").value || null, fee = toNum($("#as-fee").value);
+    let wid = $("#as-w").value || null; const fee = toNum($("#as-fee").value);
+    if (wid === "auto") { const w = autoWorker(brandOf(o)); if (!w) return toast("Belum ada pekerja yang ready di divisi ini"); wid = w.id; }
     if (feePaid(o) && (fee !== a.fee || wid !== a.workerId)) return toast("Already paid. Delete the payment in Expenses to change it.");
     const n = { ...o, assign: wid ? { ...a, workerId: wid, fee } : null };
     closeSheet(); commit(o, n, wid ? `Assigned to ${workerById(wid).name}` : "Worker removed", wid ? `Assigned to ${workerById(wid).name}, fee ${rp(fee)}` : "Worker removed");
