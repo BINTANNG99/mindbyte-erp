@@ -91,21 +91,55 @@ function mergeSheet(c) {
 }
 
 /* ===================== PRICE LIST ===================== */
-const PR = { q: "", cat: "" };
+const PR = { q: "", cat: "", view: "kartu", open: {} };
+/* read the structured parts out of a price note:
+   "Harga = Skripsi/ TA. Tugas Rp25.000 | Tesis Rp75.000. Termasuk: ... Waktu normal: 1 hari"
+   → { baseLabel, base, tiers: [{label, price, base}], includes, time, pct, rest }.
+   Tiers are sorted from cheapest; when every tier costs the same, tiers is empty and baseLabel is "Semua jenjang".
+   Also used by the order form's price calculator. */
+function priceInfo(p) {
+  let n = (p.note || "").trim();
+  const o = { base: p.price || 0, baseLabel: "", tiers: [], includes: "", time: "", pct: "", formula: "", rest: "" };
+  const cut = (re, fn) => { const m = n.match(re); if (m) { fn(m); n = (n.slice(0, m.index) + " " + n.slice(m.index + m[0].length)).trim(); } };
+  const toN = t => Number(String(t).replace(/\./g, "")) || 0;
+  cut(/(?:Waktu normal|Estimasi waktu):\s*(.+?)\.?\s*$/, m => o.time = m[1].trim());
+  cut(/Termasuk:\s*(.+)$/, m => o.includes = m[1].trim().replace(/\.$/, ""));
+  cut(/Harga = ([^.]+?)\.\s*((?:[^|]+?Rp[\d.]+\d(?:\s*\|\s*)?)+)\.?/, m => {
+    o.baseLabel = m[1].trim();
+    m[2].split("|").forEach(t => { const x = t.trim().match(/^(.+?)\s+Rp([\d.]+)$/); if (x) o.tiers.push({ label: x[1].trim(), price: toN(x[2]) }); });
+  });
+  cut(/Harga = ([^.]+?)\.\s*$/, m => o.baseLabel = m[1].trim());
+  cut(/^Harga:\s*(.+?)\.\s*$/, m => o.formula = m[1].trim());
+  cut(/^Harga:\s*(.+?\d)\.\s+/, m => o.formula = m[1].trim());
+  cut(/^Tambahan\s+(\+.+?)$/, m => o.pct = m[1].replace(/\.$/, "").trim());
+  o.rest = n.replace(/\s{2,}/g, " ").trim();
+  if (o.tiers.length) {
+    const all = [{ label: o.baseLabel || "Harga", price: o.base, base: true }, ...o.tiers];
+    if (all.every(t => t.price === o.base)) { o.tiers = []; o.baseLabel = "Semua jenjang"; }
+    else o.tiers = all.sort((a, b) => a.price - b.price);
+  }
+  return o;
+}
+window.priceInfo = priceInfo;
+const brandKey = cat => /^HQ/i.test(cat) ? "hq" : /^PRAXIS/i.test(cat) ? "px" : /^TECHNO/i.test(cat) ? "tc" : "gen";
+const catShort = cat => (cat || "").split(" (")[0];
 const priceCats = () => { const s = []; [...S.prices].sort((a, b) => a.sort - b.sort).forEach(p => { if (!s.includes(p.cat)) s.push(p.cat); }); return s; };
 function priceUsage() { const m = new Map(); S.orders.forEach(o => (o.items || []).forEach(i => { if (i.priceId) m.set(i.priceId, (m.get(i.priceId) || 0) + 1); })); return m; }
 PAGES.prices = {
   title: "Price List", nav: "prices",
   render(openId) {
     const cs = priceCats();
-    return page("Pricing", "Price List", `<span id="prCount"></span>`, `<a class="btn" href="#/pricematch">Match Old Orders</a><button class="btn" data-a="copy" type="button">${ic("copy")}Copy as Text</button><button class="btn" data-a="csv" type="button">${ic("dl")}CSV</button><button class="btn" data-a="cat" type="button">${ic("plus")}Add Category</button><button class="btn primary" data-a="add" type="button">${ic("plus")}Add Service</button>`, `
-      <div class="note"><b>Internal reference</b> taken from "Price List Twitter". Prices are starting prices; "To" is the usual upper limit. Changing a price here does not change orders already made.
-        <ul class="plain">${(window.MB_PRICE_NOTES || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>
-      ${panel(null, `<div class="toolbar"><input id="prQ" type="search" placeholder="Search services" value="${esc(PR.q)}"><select id="prCat">${sel([["", "All categories"], ...cs], PR.cat)}</select></div>
+    const tabel = PR.view === "tabel";
+    return page("Harga", "Daftar Harga", `<span id="prCount"></span>`, `<button class="btn primary" data-a="add" type="button">${ic("plus")}Tambah Layanan</button><button class="btn" data-a="more" type="button">Lainnya</button>`, `
+      ${panel(null, `<div class="toolbar"><input id="prQ" type="search" placeholder="Cari kode atau nama layanan" value="${esc(PR.q)}"></div>
+        <div class="pc-chips" role="tablist">${[["", "Semua"], ...cs.map(c => [c, catShort(c)])].map(([v, l]) => `<button class="pc-chip b-${v ? brandKey(v) : "all"}${PR.cat === v ? " on" : ""}" data-cat="${esc(v)}" type="button">${esc(l)}</button>`).join("")}</div>
+        <div class="seg inline pc-view"><button type="button" data-view="kartu" aria-pressed="${!tabel}">Tampilan kartu</button><button type="button" data-view="tabel" aria-pressed="${tabel}">Tabel (edit cepat)</button></div>`)}
+      <div id="prCards" class="pc-list"${tabel ? " hidden" : ""}></div>
+      <div id="prTable"${tabel ? "" : " hidden"}>${panel(null, `
         <div class="tw pe-wrap"><table class="dt pe"><colgroup><col class="c-mv"><col class="c-cat"><col class="c-grp"><col class="c-name"><col class="c-mn"><col class="c-mn"><col class="c-unit"><col class="c-note"><col class="c-act"></colgroup>
           <thead><tr><th></th><th>Category</th><th>Group</th><th>Service</th><th class="r">From (Rp)</th><th class="r">To (Rp)</th><th>Unit</th><th>Note</th><th></th></tr></thead><tbody id="prRows"></tbody></table></div>
         <datalist id="pe-cats">${cs.map(c => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="pe-grps">${[...new Set(S.prices.map(p => p.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist>
-        <p class="hint pe-hint">Click any cell to edit it; the change is saved when you leave the cell or press Enter (Esc cancels). Use the arrows to change the order, + to add a row below, and the bin to delete. Every column can be filtered with ▾.</p>`, { flush: true })}`);
+        <p class="hint pe-hint">Click any cell to edit it; the change is saved when you leave the cell or press Enter (Esc cancels). Use the arrows to change the order, + to add a row below, and the bin to delete. Every column can be filtered with ▾.</p>`, { flush: true })}</div>`);
   },
   after(openId) {
     const use = priceUsage(), ordered = () => [...S.prices].sort((a, b) => (a.sort || 0) - (b.sort || 0)), isMoney = f => f === "price" || f === "max";
@@ -126,14 +160,67 @@ PAGES.prices = {
           <td class="pe-act"><button class="ib" data-pa="below" type="button" aria-label="Add a row below" title="Add a row below">${ic("plus")}</button><button class="ib" data-pa="del" type="button" aria-label="Delete" title="Delete">${ic("trash")}</button></td></tr>`; }).join("")
         || emptyRow(9, S.prices.length ? "No matching services." : "The price list is empty. Add a service.");
     };
+    /* ---- card view (phone): brand chips → groups (tap to open) → one card per service ---- */
+    const rpS = n => "Rp" + num(n);
+    const visible = () => { const q = PR.q.toLowerCase().trim(); return ordered().filter(p => (!PR.cat || p.cat === PR.cat) && (!q || [p.code, p.name, p.group, p.cat, p.note].join(" ").toLowerCase().includes(q))); };
+    const card = p => {
+      const i = priceInfo(p), b = brandKey(p.cat), n = use.get(p.id);
+      if (!p.code && i.pct) return `<button class="pc-row" data-pid="${esc(p.id)}" type="button"><span class="pc-pct b-${b}">${esc((i.pct.match(/^\+\d+%/) || [i.pct])[0])}</span><span>${esc(p.name)}<small> ${esc(i.pct.replace(/^\+\d+%\s*/, ""))}</small></span></button>`;
+      if (!p.code && !p.price) return `<button class="pc-row pc-rule" data-pid="${esc(p.id)}" type="button"><span>${esc(p.name)}${p.note ? `<small> ${esc(p.note)}</small>` : ""}</span></button>`;
+      const price = i.tiers.length ? `<div class="pc-tiers">${i.tiers.map(t => `<span class="pc-t${t.base ? " on" : ""}"><small>${esc(t.label)}</small><b>${rpS(t.price)}</b></span>`).join("")}</div>`
+        : `<div class="pc-price"><b>${p.price ? rpS(p.price) + (p.max > p.price ? " – " + rpS(p.max) : "") : esc(i.formula || "Harga khusus")}</b>${i.baseLabel ? `<small>${esc(i.baseLabel)}</small>` : ""}</div>`;
+      return `<button class="pc-card" data-pid="${esc(p.id)}" type="button">
+        <div class="pc-top">${p.code ? `<span class="pc-code b-${b}">${esc(p.code)}</span>` : ""}${p.unit ? `<span class="pc-unit">per ${esc(p.unit)}</span>` : ""}${i.time ? `<span class="pc-time">${esc(i.time)}</span>` : ""}</div>
+        <div class="pc-name">${esc(p.name)}</div>${price}
+        ${i.includes ? `<div class="pc-inc">${esc(i.includes)}</div>` : ""}${i.rest ? `<div class="pc-inc">${esc(i.rest)}</div>` : ""}${n ? `<div class="sub">Dipakai di ${n} order</div>` : ""}</button>`;
+    };
+    const drawCards = () => {
+      const L0 = visible(), q = PR.q.trim(), ci = new Map(), gi = new Map();
+      L0.forEach(p => { if (!ci.has(p.cat)) ci.set(p.cat, ci.size); const k = p.cat + "|" + (p.group || ""); if (!gi.has(k)) gi.set(k, /^Tambahan/i.test(p.group || "") ? 1e6 : gi.size); });
+      const L = L0.map((p, i) => [p, i]).sort((a, b) => ci.get(a[0].cat) - ci.get(b[0].cat) || gi.get(a[0].cat + "|" + (a[0].group || "")) - gi.get(b[0].cat + "|" + (b[0].group || "")) || a[1] - b[1]).map(x => x[0]);
+      let html = "", cat = null, grp = null, buf = [];
+      const flush = () => { if (grp === null) return; const k = cat + "|" + grp, open = q || PR.open[k];
+        html += `<details class="pc-grp" data-k="${esc(k)}"${open ? " open" : ""}><summary><span>${esc(grp || "Lainnya")}</span><span class="pc-n">${buf.length}</span></summary><div class="pc-items">${buf.join("")}</div></details>`; buf = []; };
+      L.forEach(p => {
+        if (p.cat !== cat) { flush(); grp = null; cat = p.cat; html += `<h3 class="pc-cat b-${brandKey(cat)}">${esc(catShort(cat))}<small>${esc((cat.match(/\((.+)\)/) || [])[1] || "")}</small></h3>`; }
+        if ((p.group || "") !== grp) { flush(); grp = p.group || ""; }
+        buf.push(card(p));
+      }); flush();
+      $("#prCards").innerHTML = html || `<div class="empty">${S.prices.length ? "Tidak ada layanan yang cocok." : "Daftar harga kosong. Tambah layanan."}</div>`;
+      $("#prCount").textContent = `${L.filter(p => p.code).length} layanan · ${L.filter(p => !p.code).length} ketentuan/tambahan`;
+    };
+    const openEdit = p => {
+      const i = priceInfo(p), fv = (id, lbl, v, extra = "") => field(lbl, `<input id="ps-${id}" value="${esc(v ?? "")}" ${extra}>`, "full");
+      openSheet(p.code ? `${p.code} · Ubah Layanan` : "Ubah Baris", `
+        ${i.tiers.length ? `<div class="note">Harga per jenjang (dari catatan): ${i.tiers.map(t => `${esc(t.label)} ${rpS(t.price)}`).join(" · ")}. Untuk mengubah harga jenjang lain, ubah teks di Catatan.</div>` : ""}
+        <div class="fg">${fv("code", "Kode", p.code, 'placeholder="contoh HQ-A01"')}${fv("name", "Nama layanan", p.name)}
+        ${fv("cat", "Kategori", p.cat, 'list="pe-cats"')}${fv("group", "Grup", p.group, 'list="pe-grps"')}
+        ${fv("price", `Harga ${i.baseLabel && i.baseLabel !== "Semua jenjang" ? "(" + esc(i.baseLabel) + ")" : "mulai"}`, p.price ? num(p.price) : "", 'class="money" inputmode="numeric"')}${fv("max", "Sampai (kosongkan jika satu harga)", p.max ? num(p.max) : "", 'class="money" inputmode="numeric"')}
+        ${fv("unit", "Satuan", p.unit)}${field("Catatan (harga jenjang, termasuk, waktu)", `<textarea id="ps-note" rows="6">${esc(p.note || "")}</textarea>`, "full")}</div>
+        <div class="row btns"><button class="btn primary" data-a="ok" type="button">Simpan</button><button class="btn" data-close type="button">Batal</button><button class="btn danger" data-a="del" type="button">${ic("trash")}Hapus</button></div>`, async ev => {
+        const a = ev.target.closest("[data-a]")?.dataset.a; if (!a) return;
+        if (a === "del") { if (!await confirmSheet("Hapus baris ini?", `${esc(p.code ? p.code + " · " : "")}${esc(p.name)} akan dihapus dari daftar harga. Order lama tidak berubah.`, "Hapus", true)) return;
+          const old = { ...p }; await Store.del("prices", p.id); audit(`Service ${p.name} deleted from the price list`, "prices"); drawCards(); toast(`${p.name} dihapus`, async () => { await Store.put("prices", old); drawCards(); }); return; }
+        const v = id => $("#ps-" + id).value.trim(), patch = { code: v("code").toUpperCase(), name: v("name"), cat: v("cat"), group: v("group"), price: toNum(v("price")), max: toNum(v("max")), unit: v("unit"), note: $("#ps-note").value.trim() };
+        if (!patch.name) return toast("Nama layanan wajib diisi");
+        if (!patch.cat) return toast("Kategori wajib diisi");
+        if (patch.price > MAX_PRICE || patch.max > MAX_PRICE) return toast(`Harga maksimal ${rp(MAX_PRICE)}`);
+        if (patch.max && patch.max <= patch.price) return toast("\"Sampai\" harus lebih besar dari harga mulai, atau kosongkan");
+        if (patch.code && S.prices.some(x => x.id !== p.id && (x.code || "").toUpperCase() === patch.code)) return toast(`Kode ${patch.code} sudah dipakai`);
+        const ch = Object.keys(patch).filter(k => (patch[k] || "") !== (p[k] || "")); if (!ch.length) return closeSheet();
+        await Store.put("prices", { ...p, ...patch, updatedAt: Date.now() }); audit(`Price list: ${p.code || p.name} edited (${ch.join(", ")})`, "prices");
+        closeSheet(); drawCards(); toast("Tersimpan");
+      }, { wide: true });
+    };
     /* a new row goes right after `after` (or at the end of its category) with a sort value between its neighbours */
     const addRow = async (after, patch = {}) => {
       const L = ordered(), cat = patch.cat ?? after?.cat ?? PR.cat ?? "";
       const prev = after && S.prices.includes(after) ? after : [...L].reverse().find(x => x.cat === cat) || L[L.length - 1], i = prev ? L.indexOf(prev) : -1, next = L[i + 1];
       const sort = prev ? (next ? ((prev.sort || 0) + (next.sort || 0)) / 2 : (prev.sort || 0) + 1) : 1;
-      const rec = { id: uid("p"), cat: cat || "New category", group: patch.group ?? after?.group ?? "", code: "", name: patch.name || "New service", price: 0, max: 0, unit: patch.unit ?? after?.unit ?? "", note: "", sort, createdAt: Date.now(), updatedAt: Date.now() };
+      const rec = { id: uid("p"), cat: cat || "New category", group: patch.group ?? after?.group ?? "", code: "", name: patch.name || "Layanan baru", price: 0, max: 0, unit: patch.unit ?? after?.unit ?? "", note: "", sort, createdAt: Date.now(), updatedAt: Date.now() };
       await Store.put("prices", rec); audit(`Service ${rec.name} added to ${rec.cat}`, "prices");
-      if (PR.cat && PR.cat !== rec.cat) { PR.cat = ""; $("#prCat").value = ""; }
+      if (PR.cat && PR.cat !== rec.cat) { PR.cat = ""; document.querySelectorAll(".pc-chip").forEach(c => c.classList.toggle("on", !c.dataset.cat)); }
+      if (PR.view !== "tabel") { drawCards(); return openEdit(rec); }
       draw(); const inp = $(`tr[data-pid="${rec.id}"] .pe-name`); if (inp) { inp.scrollIntoView({ block: "center" }); inp.focus(); inp.select(); }
     };
     /* one cell → one saved field; bad input is refused and the old value comes back */
@@ -152,9 +239,10 @@ PAGES.prices = {
       inp.classList.add("pe-saved"); setTimeout(() => inp.classList.remove("pe-saved"), 900);
       if (f === "cat" || patch.max === 0) draw();
     };
-    draw();
-    $("#prQ").oninput = e => { PR.q = e.target.value; draw(); };
-    $("#prCat").onchange = e => { PR.cat = e.target.value; draw(); };
+    const redraw = () => PR.view === "tabel" ? draw() : drawCards();
+    redraw();
+    $("#prQ").oninput = e => { PR.q = e.target.value; redraw(); };
+    $("#prCards").addEventListener("toggle", e => { const d = e.target; if (d.matches?.(".pc-grp") && !PR.q.trim()) PR.open[d.dataset.k] = d.open; }, true);
     const rows = $("#prRows");
     rows.addEventListener("change", e => { if (e.target.matches(".pe-in")) save(e.target); });
     rows.addEventListener("keydown", e => {
@@ -163,6 +251,15 @@ PAGES.prices = {
       if (e.key === "Escape") { const p = S.prices.find(x => x.id === e.target.closest("tr").dataset.pid); e.target.value = show(p, e.target.dataset.f); e.target.blur(); }
     });
     $("#main").onclick = async e => {
+      const chip = e.target.closest("[data-cat]");
+      if (chip) { PR.cat = chip.dataset.cat; document.querySelectorAll(".pc-chip").forEach(c => c.classList.toggle("on", c === chip)); return redraw(); }
+      const vw = e.target.closest("[data-view]");
+      if (vw) { PR.view = vw.dataset.view; document.querySelectorAll("[data-view]").forEach(c => c.setAttribute("aria-pressed", c === vw)); $("#prCards").hidden = PR.view === "tabel"; $("#prTable").hidden = PR.view !== "tabel"; return redraw(); }
+      const cd = e.target.closest("#prCards [data-pid]");
+      if (cd) { const p = S.prices.find(x => x.id === cd.dataset.pid); if (p) openEdit(p); return; }
+      if (e.target.closest("[data-a]")?.dataset.a === "more") return openSheet("Lainnya", `<div class="stack">
+        <a class="btn" href="#/pricematch" data-close>Cocokkan Order Lama</a><button class="btn" data-a="copy" type="button">${ic("copy")}Salin sebagai Teks</button><button class="btn" data-a="csv" type="button">${ic("dl")}Unduh CSV</button><button class="btn" data-a="cat" type="button">${ic("plus")}Tambah Kategori</button></div>
+        <div class="note">Referensi internal dari price list HQ, PRAXIS, dan TECHNO (berlaku 12 November 2026). Harga adalah harga mulai. Mengubah harga di sini tidak mengubah order yang sudah ada.<ul class="plain">${(window.MB_PRICE_NOTES || []).map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`, ev => { const a = ev.target.closest("[data-a]")?.dataset.a; if (a) { closeSheet(); act(a); } });
       const b = e.target.closest("[data-pa]");
       if (b) {
         const p = S.prices.find(x => x.id === b.closest("tr").dataset.pid); if (!p) return;
@@ -174,7 +271,9 @@ PAGES.prices = {
         await Store.putMany("prices", [{ ...p, sort: c, cat: o.cat, updatedAt: now }, { ...o, sort: a === c ? a + (j > i ? -0.001 : 0.001) : a, updatedAt: now }]);
         draw(); $(`tr[data-pid="${p.id}"] [data-pa="${b.dataset.pa}"]`)?.focus(); return;
       }
-      const a = e.target.closest("[data-a]")?.dataset.a;
+      const a = e.target.closest("[data-a]")?.dataset.a; if (a) act(a);
+    };
+    const act = a => {
       if (a === "add") return addRow(null);
       if (a === "cat") return openSheet("Add Category", `<div class="fg">${field("Category Name", `<input id="pc-name" placeholder="e.g. Jasa Desain">`, "full")}${field("First Service", `<input id="pc-svc" placeholder="e.g. Desain logo">`, "full")}</div>
         <div class="row btns"><button class="btn primary" data-a="ok" type="button">Add</button><button class="btn" data-close type="button">Cancel</button></div>`, async ev => {
@@ -186,7 +285,8 @@ PAGES.prices = {
       if (a === "copy") copyText(priceListText(), "Price list copied");
       if (a === "csv") download(`MINDBYTE Price List ${todayISO()}.csv`, new Blob([toCsv([["Code", "Category", "Group", "Service", "Price", "Up To", "Unit", "Note"], ...ordered().map(p => [p.code || "", p.cat, p.group || "", p.name, p.price, p.max || "", p.unit || "", p.note || ""])])], { type: "text/csv" }), "CSV downloaded");
     };
-    if (openId) { const tr = $(`tr[data-pid="${CSS.escape(openId)}"]`); if (tr) { tr.scrollIntoView({ block: "center" }); tr.querySelector(".pe-name")?.focus(); } }
+    if (openId && PR.view !== "tabel") { const p = S.prices.find(x => x.id === openId); if (p) openEdit(p); }
+    else if (openId) { const tr = $(`tr[data-pid="${CSS.escape(openId)}"]`); if (tr) { tr.scrollIntoView({ block: "center" }); tr.querySelector(".pe-name")?.focus(); } }
   }
 };
 /* the list as plain text, ready to paste into X or WhatsApp */
